@@ -34,37 +34,65 @@ function makeStage(id, starts, targets, bearings, firstRing = "outer") {
   });
 }
 
-function makeCircuit(columns, rows, turns, lockedNodes = []) {
+function makeCircuit(columns, rows, turns, lockedNodes = [], extraLinks = []) {
   const { UP, RIGHT, DOWN, LEFT } = CIRCUIT_DIRECTIONS;
   const locked = new Set(lockedNodes);
   const nodes = [];
 
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      const index = row * columns + column;
-      let connections = 0;
-      if (row > 0) connections |= UP;
-      if (column < columns - 1) connections |= RIGHT;
-      if (row < rows - 1) connections |= DOWN;
-      if (column > 0) connections |= LEFT;
-      if (index === 0) connections |= LEFT;
-      if (index === columns * rows - 1) connections |= RIGHT;
-      nodes.push(Object.freeze({
+      nodes.push({
         row,
         column,
-        connections,
-        initialTurn: locked.has(index) || index === 0 || index === columns * rows - 1
+        connections: 0,
+        initialTurn: locked.has(row * columns + column)
           ? 0
-          : turns[index] ?? ((index % 3) + 1),
-        locked: locked.has(index) || index === 0 || index === columns * rows - 1,
-      }));
+          : turns[row * columns + column] ?? ((row * columns + column) % 3) + 1,
+        locked: locked.has(row * columns + column),
+      });
     }
   }
+
+  const path = [];
+  if (columns === 2 && rows === 2) {
+    path.push(0, 1, 3);
+  } else {
+    for (let row = 0; row < rows; row += 1) {
+      for (let offset = 0; offset < columns; offset += 1) {
+        const column = row % 2 === 0 ? offset : columns - offset - 1;
+        path.push(row * columns + column);
+      }
+    }
+  }
+  const links = [];
+  for (let index = 1; index < path.length; index += 1) {
+    links.push([path[index - 1], path[index]]);
+  }
+  if (columns === 2 && rows === 2) links.push([0, 2]);
+  links.push(...extraLinks);
+
+  for (const [firstIndex, secondIndex] of links) {
+    const first = nodes[firstIndex];
+    const second = nodes[secondIndex];
+    const rowDelta = second.row - first.row;
+    const columnDelta = second.column - first.column;
+    if (Math.abs(rowDelta) + Math.abs(columnDelta) !== 1) {
+      throw new RangeError("Circuit connections must join adjacent grid nodes.");
+    }
+    const firstDirection = rowDelta < 0 ? UP : rowDelta > 0 ? DOWN : columnDelta < 0 ? LEFT : RIGHT;
+    const secondDirection = firstDirection === UP ? DOWN
+      : firstDirection === RIGHT ? LEFT
+        : firstDirection === DOWN ? UP : RIGHT;
+    first.connections |= firstDirection;
+    second.connections |= secondDirection;
+  }
+  nodes[0].connections |= LEFT;
+  nodes[nodes.length - 1].connections |= RIGHT;
 
   return Object.freeze({
     columns,
     rows,
-    nodes: Object.freeze(nodes),
+    nodes: Object.freeze(nodes.map((node) => Object.freeze(node))),
     source: Object.freeze({ node: 0, direction: LEFT }),
     destination: Object.freeze({ node: nodes.length - 1, direction: RIGHT }),
   });
@@ -96,7 +124,7 @@ export const LEVELS = Object.freeze([
       makeStage(1, { outer: -55, inner: 48 }, { outer: 35, inner: -35 }, [192, 312, 72]),
       makeStage(2, { outer: 78, inner: 124 }, { outer: -12, inner: 30 }, [238, 358, 118], "inner"),
     ]),
-    circuits: Object.freeze([makeCircuit(2, 2, [0, 1, 3, 0])]),
+    circuits: Object.freeze([makeCircuit(2, 2, [0, 1, 3, 3])]),
     dampeners: Object.freeze({ count: 1, speed: 0.72, phase: 1.8 }),
     environment: Object.freeze({ skyTop: "#091329", skyBottom: "#1d3140", stone: "#62564a", accent: "#70d9d4" }),
   }),
@@ -111,7 +139,7 @@ export const LEVELS = Object.freeze([
       makeStage(1, { outer: -104, inner: 92 }, { outer: 16, inner: -24 }, [215, 335, 95]),
       makeStage(2, { outer: 114, inner: -132 }, { outer: -28, inner: 42 }, [252, 12, 132], "inner"),
     ]),
-    circuits: Object.freeze([makeCircuit(3, 3, [0, 1, 1, 0, 3, 1, 1, 3, 0])]),
+    circuits: Object.freeze([makeCircuit(3, 3, [3, 3, 3, 2, 2, 1, 1, 0, 2], [], [[1, 4], [5, 8]])]),
     dampeners: Object.freeze({ count: 2, speed: 0.98, phase: 2.4 }),
     environment: Object.freeze({ skyTop: "#0a1028", skyBottom: "#263247", stone: "#66564b", accent: "#78d2d7" }),
   }),
@@ -126,7 +154,7 @@ export const LEVELS = Object.freeze([
       makeStage(1, { outer: -146, inner: 128 }, { outer: 22, inner: -18 }, [205, 325, 85]),
       makeStage(2, { outer: 152, inner: -102 }, { outer: -36, inner: 54 }, [265, 25, 145], "inner"),
     ]),
-    circuits: Object.freeze([makeCircuit(3, 3, [0, 1, 0, 3, 2, 1, 0, 3, 0], [2, 6])]),
+    circuits: Object.freeze([makeCircuit(3, 3, [3, 0, 0, 3, 3, 1, 0, 3, 3], [2, 6], [[1, 4], [4, 7], [0, 3]])]),
     dampeners: Object.freeze({ count: 3, speed: 1.28, phase: 1.9 }),
     environment: Object.freeze({ skyTop: "#100d25", skyBottom: "#342b3e", stone: "#675347", accent: "#78cfd1" }),
   }),
@@ -135,7 +163,7 @@ export const LEVELS = Object.freeze([
     name: "BEFORE THE LAST DAWN",
     chamber: "The Last Meridian",
     objective: "MASTER THREE RING STAGES, TWO CELESTIAL CIRCUITS, AND THE FINAL CONSTELLATION.",
-    dawnSeconds: 180,
+    dawnSeconds: 170,
     finalRingSeconds: 8,
     stages: Object.freeze([
       makeStage(1, { outer: -162, inner: 148 }, { outer: 8, inner: -8 }, [225, 345, 105]),
@@ -143,8 +171,8 @@ export const LEVELS = Object.freeze([
       makeStage(3, { outer: -126, inner: 116 }, { outer: 52, inner: -58 }, [198, 318, 78]),
     ]),
     circuits: Object.freeze([
-      makeCircuit(4, 3, [0, 3, 3, 0, 1, 2, 3, 1, 0, 3, 1, 0], [3, 8]),
-      makeCircuit(4, 3, [0, 1, 3, 0, 2, 1, 3, 1, 0, 0, 3, 0], [3, 8]),
+      makeCircuit(4, 3, [1, 2, 2, 0, 1, 1, 0, 1, 0, 3, 3, 3], [3, 8], [[1, 5], [2, 6], [5, 9], [6, 10]]),
+      makeCircuit(4, 3, [3, 3, 3, 0, 1, 2, 1, 2, 0, 3, 3, 3], [3, 8], [[1, 5], [2, 6], [5, 9], [6, 10]]),
     ]),
     dampeners: Object.freeze({ count: 4, speed: 1.58, phase: 1.55 }),
     environment: Object.freeze({ skyTop: "#151023", skyBottom: "#3b2b3d", stone: "#70513e", accent: "#8ce0d4" }),

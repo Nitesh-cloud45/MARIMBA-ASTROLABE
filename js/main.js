@@ -142,6 +142,7 @@ function renderCircuit(circuit, configuration, level) {
   document.getElementById("circuitTitle").textContent = `${level.name} · RESTORE THE PATH`;
 
   const powered = circuit.getPoweredNodes();
+  const poweredConnections = circuit.getPoweredConnections();
   configuration.nodes.forEach((node, index) => {
     const button = document.createElement("button");
     const mask = circuit.getMask(index);
@@ -161,6 +162,7 @@ function renderCircuit(circuit, configuration, level) {
       arm.className = `circuit-port port-${port}`;
       const direction = port === "up" ? 1 : port === "right" ? 2 : port === "down" ? 4 : 8;
       arm.classList.toggle("connected", (mask & direction) !== 0);
+      arm.classList.toggle("powered", poweredConnections.has(`${index}:${direction}`));
       glyph.append(arm);
     }
     const hub = document.createElement("span");

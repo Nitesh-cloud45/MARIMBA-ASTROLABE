@@ -206,6 +206,13 @@ export class Game {
     if (this.state !== "running" && this.state !== "circuit") return;
     this.elapsed += deltaTime;
     this.dawnSeconds = Math.max(0, this.dawnSeconds - deltaTime);
+    if (this.dawnSeconds <= 0) {
+      this.finalRingSeconds = null;
+      this.setState("lost");
+      this.updateHud();
+      this.onOutcome("lost");
+      return;
+    }
 
     if (this.state === "running") {
       if (this.alignmentPhase === 2) this.finalRingSeconds = Math.max(0, this.finalRingSeconds - deltaTime);
@@ -217,13 +224,6 @@ export class Game {
       if (this.alignmentPhase === 2 && this.finalRingSeconds <= 0) {
         this.resetAlignmentSequence("FINAL RING WINDOW EXPIRED · ALIGN THE FIRST RING AGAIN");
       }
-    }
-
-    if (this.dawnSeconds <= 0) {
-      this.setState("lost");
-      this.updateHud();
-      this.onOutcome("lost");
-      return;
     }
 
     this.updateHud();
@@ -307,7 +307,6 @@ export class Game {
       this.alignmentPhase = 2;
       this.finalRingSeconds = this.level.finalRingSeconds;
       this.stageMessage = `FIRST RING ALIGNED · FINAL RING: ${this.level.finalRingSeconds} SECONDS`;
-      this.audio.playAlignment();
     } else if (this.alignmentPhase === 2) {
       if (!firstAligned) {
         this.resetAlignmentSequence("FIRST RING DRIFTED · REPEAT THE ALIGNMENT SEQUENCE");
@@ -315,7 +314,6 @@ export class Game {
         this.alignmentPhase = 3;
         this.finalRingSeconds = null;
         this.stageMessage = "BOTH RINGS ALIGNED · SIGHT THE STARS IN ORDER";
-        this.audio.playAlignment();
       }
     } else if (this.alignmentPhase === 3) {
       if (!firstAligned) {
@@ -361,11 +359,11 @@ export class Game {
 
   completeStage() {
     this.astroblade.winPulse = 1.8;
-    this.audio.playVictory();
     if (this.stageIndex + 1 >= this.level.stages.length) {
       this.completeLevel();
       return;
     }
+    this.audio.playAlignment();
 
     const circuitConfig = this.level.circuits[this.stageIndex];
     if (circuitConfig) {
@@ -438,6 +436,7 @@ export class Game {
       finalRingSeconds: this.finalRingSeconds,
       alignmentPhase: this.alignmentPhase,
       stageMessage: this.stageMessage,
+      dampenersEnabled: Boolean(this.level.dampeners),
       dampened: this.isRingDampened(selected),
       objective: this.level.objective,
       status,

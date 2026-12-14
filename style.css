@@ -273,13 +273,23 @@ canvas {
 }
 
 .hud-final-ring {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 3px 5px;
   border: 1px solid rgba(114, 214, 208, 0.55);
   background: linear-gradient(90deg, rgba(114, 214, 208, 0.18), rgba(214, 173, 99, 0.08));
 }
 
+.hud-final-ring .hud-label {
+  font-size: 7px;
+  letter-spacing: 0.1em;
+}
+
 .hud-final-ring strong {
   color: #91e6d9;
-  font-size: 20px;
+  font-size: 15px;
   letter-spacing: 0.08em;
 }
 
@@ -538,13 +548,14 @@ canvas {
   width: 4px;
   height: 15px;
   background: rgba(180, 161, 119, 0.22);
+  transition: background 180ms ease, box-shadow 180ms ease;
 }
 
 .circuit-port.connected {
   background: #ad8950;
 }
 
-.circuit-node.powered .circuit-port.connected {
+.circuit-port.powered {
   background: #81ded2;
   box-shadow: 0 0 7px rgba(114, 214, 208, 0.8);
 }
@@ -854,6 +865,11 @@ kbd {
     grid-row: 1;
   }
 
+  .hud-stage-message {
+    grid-column: 1 / 5;
+    grid-row: 6;
+  }
+
   .hud-objective {
     grid-column: 1 / 5;
     grid-row: 2;
@@ -906,7 +922,7 @@ kbd {
   }
 
   .hud-final-ring strong {
-    font-size: 16px;
+    font-size: 13px;
   }
 
   .hud-stage-message p {

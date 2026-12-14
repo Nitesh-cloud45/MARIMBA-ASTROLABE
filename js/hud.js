@@ -27,6 +27,7 @@ export class HUD {
     dawnSeconds,
     finalRingSeconds,
     stageMessage,
+    dampenersEnabled,
     dampened,
     objective,
     status,
@@ -41,7 +42,9 @@ export class HUD {
     this.finalRing.textContent = finalRingSeconds === null ? "--" : `${Math.ceil(finalRingSeconds)}s`;
     this.finalRingBlock.classList.toggle("urgent", finalRingSeconds !== null && finalRingSeconds <= 5);
     this.stageMessage.textContent = stageMessage;
-    this.dampener.textContent = dampened ? "DAMPENER · WAIT" : "DAMPENER · CLEAR";
+    this.dampener.textContent = !dampenersEnabled
+      ? "DAMPENERS · NONE"
+      : dampened ? "DAMPENER · WAIT" : "DAMPENER · CLEAR";
     this.dampener.classList.toggle("active", dampened);
     this.objective.textContent = objective;
     this.status.textContent = status;

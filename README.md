@@ -1,8 +1,8 @@
 # Marimba Astrolabe
 
-A 2D HTML5 Canvas celestial alignment puzzle set in an ancient percussion
-amphitheater. The current correction pass makes the Bronze Court a playable
-astrolabe puzzle; Level II and later-batch mechanics remain reserved.
+A 2D HTML5 Canvas celestial puzzle campaign set in five ancient percussion
+chambers. Tune the altitude rings, reconnect the celestial circuits, and sight
+the star bearings before each chamber's dawn.
 
 ## Run locally
 
@@ -14,54 +14,60 @@ python -m http.server 8080
 
 Open `http://localhost:8080`.
 
-## Solve the Bronze Court
+## Campaign
 
-1. Select the outer ring with `1` and the inner ring with `2`.
-2. Pick a mallet pitch with `Z`–`M` or the pitch buttons. Each pitch has a
-   distinct tone and rotation step from 1° to 12°.
-3. Tap `A`/`D`, the arrow keys, or the on-screen CCW/CW buttons to turn the
-   selected ring by the chosen pitch step. Drag a ring for continuous fine
-   adjustment.
-4. Align both moving index needles with their fixed cyan target diamonds. Use
-   the ring readout and progress meter to check your angles.
-5. Sight Sirius, Vega, and Deneb in order. A cyan/red sight line reports the
-   actual bearing calculated from both ring offsets; each star must fall within
-   its bearing tolerance.
-6. Keep the rings aligned and finish the star path before the 2:30 dawn
-   countdown expires.
+| Level | Chamber | Stages | Dawn | Final-ring window | Circuit |
+| --- | --- | ---: | ---: | ---: | --- |
+| 1 · FIRST LIGHT | The Bronze Court | 1 | 210 s | 20 s | None |
+| 2 · RESONANCE CHAMBER | Resonance Chamber | 2 | 200 s | 16 s | 2 × 2, introductory branches |
+| 3 · BROKEN CONSTELLATION | Broken Constellation | 2 | 190 s | 13 s | 3 × 3, multiple branches |
+| 4 · THE DISSONANT VAULT | The Dissonant Vault | 2 | 180 s | 10 s | 3 × 3, branching routes and locked nodes |
+| 5 · BEFORE THE LAST DAWN | The Last Meridian | 3 | 170 s | 8 s | Two 4 × 3 branched circuits |
 
-Each pitch maps to its own angular step: C4 1°, D4 2°, E4 3°, G4 4°, A4 6°,
-C5 9°, and D5 12°. The live star bearing is calculated from that star's target
-plus its calibrated outer- and inner-ring offsets. Changing either ring moves
-the actual sight line; prior sightings are invalidated if their bearing drifts.
+Only Level 1 is initially unlocked. Completing a chamber unlocks the next;
+completed levels remain replayable. Progress is stored in browser
+`localStorage` under `marimbaAstrolabeCampaign`.
 
-`P` or `Escape` pauses. `R` instantly restarts the puzzle. The Settings menu
-provides master volume and mute controls. Ring adjustments use original,
-procedurally generated Web Audio mallet tones and a synthesized ambient bed.
+## Play
+
+1. Select the first ring shown in the HUD. Choose a mallet pitch with `Z`–`M`
+   or the pitch buttons, then rotate with `A`/`D`, the arrow keys, or the
+   on-screen controls. Drag a ring for fine adjustment.
+2. Align the first ring to start the prominent final-ring countdown. Align the
+   other ring before it expires. If the window expires or the first ring drifts,
+   the sequence resets and the first ring must be aligned again.
+3. Keep both rings aligned and sight Sirius, Vega, and Deneb in order. Bearings
+   are calculated from the current stage's ring offsets.
+4. After the first astrolabe stage in Levels 2–5, solve the circuit interlude:
+   rotate nodes until the source connects to the destination. Click a node to
+   rotate clockwise; focus it and use `←` / `→` to turn either way. Locked
+   nodes cannot rotate. Use Reset to restore the initial puzzle.
+5. Moving acoustic dampeners briefly block ring adjustments in Levels 2–5;
+   wait for a clear beat. Complete all stages before the main dawn countdown.
+
+`P` or `Escape` pauses, and `R` retries the current level with fresh timers.
+Ring adjustments use generated Web Audio mallet tones and a synthesized
+ambient bed.
 
 ## Project modules
 
-- `js/config.js`: shared dimensions and puzzle parameters
-- `js/astroblade.js`: ring state, alignment, and star-bearing sequence
-- `js/renderer.js`: canvas scenery and astrolabe illustration
-- `js/game.js`: input-driven puzzle state and countdown outcomes
+- `js/config.js`: shared dimensions, pitch controls, and puzzle tolerances
+- `js/levels.js`: five-level, stage, environment, timing, and circuit data
+- `js/astroblade.js`: stage-specific ring alignment and star-bearing validation
+- `js/circuit.js`: directional circuit rotation and source-to-target traversal
+- `js/game.js`: stage timing, dampeners, input, and campaign outcomes
+- `js/renderer.js`: canvas scenery, rings, stars, and moving dampeners
 - `js/input.js`: keyboard and pointer input
 - `js/audio.js`: generated ambient and feedback audio
-- `js/hud.js`: alignment, targets, timer, and status
-- `js/main.js`: menus, tutorial, settings, and screen transitions
+- `js/hud.js`: campaign, alignment, bearing, and countdown status
+- `js/main.js`: menus, tutorial, campaign persistence, and circuit UI
 
 ## Verification
 
-Validated in a browser served with `python -m http.server 8080`:
-
-- Canvas and observatory render at desktop and narrow viewport sizes without
-  distorting the 16:9 playfield.
-- All seven pitch keys produce their configured rotation steps; pointer drags
-  rotate the selected ring continuously.
-- Actual star bearings change with both ring offsets. Misaligned shots report
-  angular error; out-of-order sights reset; moving a ring invalidates a sight
-  whose bearing drifts. Victory requires all three valid bearings and both
-  rings within tolerance.
-- Pause/resume, instant restart, tutorial retry/demonstrations, level selection,
-  volume, and mute controls respond.
-- No browser console or page errors were observed during the checks.
+Browser verification covered the playable Level 1 sequence and campaign
+unlocking, each level's stage and bearing configuration, circuit connectivity
+and unsolved initial states, two-stage alignment timing and expiry reset,
+campaign completion logic, locked-level rejection, dampener input blocking,
+and retry/reset paths. Every configured circuit has a valid source-to-target
+solution. The app launches through the local HTTP server without module or
+browser-console errors.
