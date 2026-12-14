@@ -9,13 +9,14 @@ export class Renderer {
     this.elapsed = 0;
   }
 
-  draw(astroblade, deltaTime = 1 / 60) {
+  draw(astroblade, deltaTime = 1 / 60, level, game) {
     const ctx = this.context;
     this.elapsed += deltaTime;
     this.clear();
-    this.drawSky(ctx);
-    this.drawAmphitheater(ctx);
+    this.drawSky(ctx, level);
+    this.drawAmphitheater(ctx, level);
     this.drawAstrolabe(ctx, astroblade);
+    this.drawDampeners(ctx, game);
     astroblade.update(deltaTime);
   }
 
@@ -23,11 +24,12 @@ export class Renderer {
     this.context.clearRect(0, 0, CONFIG.LOGICAL_WIDTH, CONFIG.LOGICAL_HEIGHT);
   }
 
-  drawSky(ctx) {
+  drawSky(ctx, level) {
+    const environment = level.environment;
     const gradient = ctx.createLinearGradient(0, 0, 0, CONFIG.LOGICAL_HEIGHT);
-    gradient.addColorStop(0, "#050b1b");
+    gradient.addColorStop(0, environment.skyTop);
     gradient.addColorStop(0.55, "#0b2035");
-    gradient.addColorStop(1, "#192b35");
+    gradient.addColorStop(1, environment.skyBottom);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, CONFIG.LOGICAL_WIDTH, CONFIG.LOGICAL_HEIGHT);
 
@@ -59,9 +61,10 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawAmphitheater(ctx) {
+  drawAmphitheater(ctx, level) {
+    const environment = level.environment;
     const floor = ctx.createLinearGradient(0, 520, 0, 720);
-    floor.addColorStop(0, "rgba(74, 77, 67, 0.78)");
+    floor.addColorStop(0, environment.stone);
     floor.addColorStop(1, "#111b24");
     ctx.fillStyle = floor;
     ctx.beginPath();
@@ -78,12 +81,12 @@ export class Renderer {
     ctx.fillStyle = "rgba(229, 188, 112, 0.15)";
     ctx.fillRect(0, 126, 1280, 2);
 
-    this.drawPillar(ctx, 126, 180, 90, 365);
-    this.drawPillar(ctx, 1064, 180, 90, 365);
+    this.drawPillar(ctx, 126, 180, 90, 365, environment.stone);
+    this.drawPillar(ctx, 1064, 180, 90, 365, environment.stone);
     this.drawStage(ctx);
 
     ctx.save();
-    ctx.strokeStyle = "rgba(213, 176, 107, 0.16)";
+    ctx.strokeStyle = `${environment.accent}28`;
     ctx.lineWidth = 1;
     for (let y = 548; y < 720; y += 38) {
       ctx.beginPath();
@@ -100,11 +103,11 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawPillar(ctx, x, y, width, height) {
+  drawPillar(ctx, x, y, width, height, stoneColor) {
     ctx.save();
     const stone = ctx.createLinearGradient(x, 0, x + width, 0);
     stone.addColorStop(0, "#293541");
-    stone.addColorStop(0.25, "#59604f");
+    stone.addColorStop(0.25, stoneColor);
     stone.addColorStop(0.55, "#35404a");
     stone.addColorStop(1, "#202b35");
     ctx.fillStyle = "#99794d";
@@ -198,6 +201,32 @@ export class Renderer {
     ctx.arc(0, 0, CONFIG.OUTER_RING_RADIUS + 26 + progress * 115, 0, TAU);
     ctx.stroke();
     ctx.restore();
+  }
+
+  drawDampeners(ctx, game) {
+    if (!game || !game.level.dampeners) return;
+    const center = CONFIG.ASTROLABE_CENTER;
+    const radius = CONFIG.OUTER_RING_RADIUS + 31;
+    game.getDampenerAngles().forEach((angle, index) => {
+      const x = center.x + Math.cos(angle) * radius;
+      const y = center.y + Math.sin(angle) * radius;
+      const active = game.isRingDampened(game.astroblade.selectedRing);
+      ctx.save();
+      ctx.shadowColor = active ? "#f08068" : "#71d9d4";
+      ctx.shadowBlur = active ? 18 : 10;
+      ctx.fillStyle = active ? "#f08068" : "#70d9d4";
+      ctx.strokeStyle = "#f3d996";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, index % 2 === 0 ? 8 : 6, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#071426";
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    });
   }
 
   drawMount(ctx) {
