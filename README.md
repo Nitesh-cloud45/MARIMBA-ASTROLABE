@@ -85,5 +85,12 @@ Pages URL; no build step or external asset hosting is needed.
 The project has no build dependencies. Run it locally with the command above.
 `tests/mechanics.test.js` exports `runMechanicsAudit()` for browser-based
 checks of circuit solvability, overload recovery, tile timing, and dampener
-rhythm. The game itself uses only relative URLs and is compatible with a
-root-based GitHub Pages deployment.
+rhythm. From the project root in a browser console, run:
+
+```js
+const { runMechanicsAudit } = await import("./tests/mechanics.test.js");
+runMechanicsAudit();
+```
+
+The game itself uses only relative URLs and is compatible with a root-based
+GitHub Pages deployment.

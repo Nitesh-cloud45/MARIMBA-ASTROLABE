@@ -152,6 +152,9 @@ function renderCircuit(circuit, configuration, level) {
   const flowDirections = circuit.getFlowDirections();
   const sources = configuration.sources ?? [configuration.source];
   const destinations = configuration.destinations ?? [configuration.destination];
+  const routeCount = (configuration.routes ?? [configuration]).length;
+  document.getElementById("circuitInstructions").textContent =
+    `Connect all ${routeCount} numbered source-to-destination pairs. Click a node or focus it and press ← / →. Wait through off-beat pulses.`;
   configuration.nodes.forEach((node, index) => {
     const button = document.createElement("button");
     const mask = circuit.getMask(index);
