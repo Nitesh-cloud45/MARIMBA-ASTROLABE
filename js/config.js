@@ -4,7 +4,7 @@ export const CONFIG = Object.freeze({
   PLAYER_RADIUS: 16,
   PLAYER_SPEED: 270,
   LEVEL: 1,
-  DAWN_SECONDS: 150,
+  DAWN_SECONDS: 210,
   ASTROLABE_CENTER: Object.freeze({ x: 660, y: 380 }),
   OUTER_RING_RADIUS: 208,
   INNER_RING_RADIUS: 151,
