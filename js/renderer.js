@@ -7,6 +7,7 @@ export class Renderer {
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
     this.elapsed = 0;
+    this.particles = [];
   }
 
   draw(astroblade, deltaTime = 1 / 60, level, game) {
@@ -17,6 +18,10 @@ export class Renderer {
     this.drawAmphitheater(ctx, level);
     this.drawAstrolabe(ctx, astroblade);
     this.drawDampeners(ctx, game);
+    this.drawFloorRoute(ctx, game);
+    this.drawPlayer(ctx, game);
+    this.updateParticles(deltaTime);
+    this.drawParticles(ctx);
     astroblade.update(deltaTime);
   }
 
@@ -207,26 +212,180 @@ export class Renderer {
     if (!game || !game.level.dampeners) return;
     const center = CONFIG.ASTROLABE_CENTER;
     const radius = CONFIG.OUTER_RING_RADIUS + 31;
-    game.getDampenerAngles().forEach((angle, index) => {
+    game.getDampenerStates().forEach(({ angle, index, state }) => {
       const x = center.x + Math.cos(angle) * radius;
       const y = center.y + Math.sin(angle) * radius;
-      const active = game.isRingDampened(game.astroblade.selectedRing);
+      const active = state === "active";
+      const warning = state === "warning";
+      const color = active ? "#ef806b" : warning ? "#f0c77e" : "#71d9d4";
       ctx.save();
-      ctx.shadowColor = active ? "#f08068" : "#71d9d4";
-      ctx.shadowBlur = active ? 18 : 10;
-      ctx.fillStyle = active ? "#f08068" : "#70d9d4";
-      ctx.strokeStyle = "#f3d996";
-      ctx.lineWidth = 1.5;
+      ctx.translate(x, y);
+      ctx.rotate(angle + Math.PI / 2);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = active ? 19 : warning ? 14 : 8;
+      ctx.fillStyle = "rgba(7, 20, 38, 0.94)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = active ? 2 : 1.5;
       ctx.beginPath();
-      ctx.arc(x, y, index % 2 === 0 ? 8 : 6, 0, TAU);
+      ctx.arc(0, 0, 10, 0, TAU);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#071426";
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#e9cf95";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(x, y, 2, 0, TAU);
+      ctx.moveTo(0, -7);
+      ctx.lineTo(0, 7);
+      ctx.moveTo(-5, 0);
+      ctx.lineTo(5, 0);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 2, 0, TAU);
       ctx.fill();
+      ctx.font = "700 7px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f4e7bd";
+      ctx.fillText("D", 0, -13);
       ctx.restore();
     });
+  }
+
+  drawFloorRoute(ctx, game) {
+    if (!game?.floor || !game.level.floorRoute) return;
+    const route = game.level.floorRoute;
+    ctx.save();
+    ctx.fillStyle = "rgba(28, 39, 43, 0.9)";
+    ctx.fillRect(22, 636, route.exitX + 28, 82);
+    ctx.strokeStyle = "rgba(220, 184, 116, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(24, 636);
+    ctx.lineTo(route.exitX + 28, 636);
+    ctx.stroke();
+
+    for (const tile of game.floor.tiles) {
+      if (tile.state === "collapsed") {
+        ctx.fillStyle = "#050b12";
+        ctx.fillRect(tile.x, tile.y, tile.width, tile.height);
+        ctx.strokeStyle = "rgba(214, 173, 99, 0.38)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tile.x, tile.y, tile.width, tile.height);
+        continue;
+      }
+
+      ctx.fillStyle = tile.state === "warning" ? "#604537" : "#51483c";
+      ctx.fillRect(tile.x, tile.y, tile.width, tile.height);
+      ctx.strokeStyle = tile.state === "warning" ? "#ed987b" : "#b99a61";
+      ctx.lineWidth = tile.state === "warning" ? 2 : 1;
+      ctx.strokeRect(tile.x, tile.y, tile.width, tile.height);
+      if (tile.state === "warning") {
+        const progress = 1 - tile.remaining / (route.collapseSeconds ?? 2);
+        const pulse = 0.65 + 0.35 * Math.sin(this.elapsed * 16);
+        ctx.fillStyle = `rgba(216, 102, 79, ${0.08 + pulse * 0.16})`;
+        ctx.fillRect(tile.x, tile.y, tile.width, tile.height);
+        ctx.strokeStyle = `rgba(255, 190, 151, ${0.55 + pulse * 0.35})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(tile.x + tile.width * 0.5, tile.y + 2);
+        ctx.lineTo(tile.x + tile.width * 0.42, tile.y + tile.height * 0.38);
+        if (progress > 0.2) {
+          ctx.lineTo(tile.x + tile.width * 0.58, tile.y + tile.height * 0.58);
+          ctx.lineTo(tile.x + tile.width * 0.35, tile.y + tile.height * 0.9);
+        }
+        ctx.moveTo(tile.x + tile.width * 0.42, tile.y + tile.height * 0.38);
+        if (progress > 0.45) {
+          ctx.lineTo(tile.x + tile.width * 0.2, tile.y + tile.height * 0.52);
+          ctx.moveTo(tile.x + tile.width * 0.58, tile.y + tile.height * 0.58);
+          ctx.lineTo(tile.x + tile.width * 0.82, tile.y + tile.height * 0.42);
+        }
+        ctx.stroke();
+        ctx.font = "700 10px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fff0c1";
+        ctx.fillText(`${tile.remaining.toFixed(1)}s`, tile.x + tile.width / 2, tile.y + tile.height / 2 + 4);
+      }
+    }
+
+    const exitX = route.exitX;
+    ctx.strokeStyle = "#8de1c7";
+    ctx.fillStyle = "rgba(114, 214, 208, 0.16)";
+    ctx.beginPath();
+    ctx.arc(exitX, 676, 19, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#c8fff0";
+    ctx.font = "700 9px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE", exitX, 647);
+    ctx.fillText("MOVE · WASD / ARROWS", 220, 630);
+    ctx.restore();
+  }
+
+  drawPlayer(ctx, game) {
+    if (!game?.player || game.state !== "traverse") return;
+    const player = game.player;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.shadowColor = "#72d6d0";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#72d6d0";
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius, 0, TAU);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#0a1b31";
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius - 4, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = "#f2d58a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-6, 6);
+    ctx.lineTo(7, -7);
+    ctx.stroke();
+    ctx.fillStyle = "#f2d58a";
+    ctx.beginPath();
+    ctx.arc(8, -8, 4, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  emitBurst(x, y, color, count = 16) {
+    for (let index = 0; index < count; index += 1) {
+      const angle = (index / count) * TAU;
+      const speed = 34 + (index % 4) * 17;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color,
+        remaining: 0.55 + (index % 3) * 0.12,
+        radius: 1.5 + (index % 3) * 0.6,
+      });
+    }
+  }
+
+  updateParticles(deltaTime) {
+    for (const particle of this.particles) {
+      particle.x += particle.vx * deltaTime;
+      particle.y += particle.vy * deltaTime;
+      particle.vy += 24 * deltaTime;
+      particle.remaining -= deltaTime;
+    }
+    this.particles = this.particles.filter((particle) => particle.remaining > 0);
+  }
+
+  drawParticles(ctx) {
+    for (const particle of this.particles) {
+      ctx.globalAlpha = Math.min(1, particle.remaining * 2);
+      ctx.fillStyle = particle.color;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.radius, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   drawMount(ctx) {
@@ -332,6 +491,13 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(0, 0, radius + 7, 0, TAU);
     ctx.stroke();
+    if (ring.alignmentPulse > 0) {
+      ctx.strokeStyle = `rgba(141, 225, 199, ${ring.alignmentPulse})`;
+      ctx.lineWidth = 2 + ring.alignmentPulse * 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 16 + (1 - ring.alignmentPulse) * 9, 0, TAU);
+      ctx.stroke();
+    }
 
     ctx.save();
     ctx.rotate(ring.renderAngle);
@@ -466,7 +632,11 @@ export class Renderer {
       ctx.shadowColor = complete || current ? "#72d6d0" : "rgba(214, 173, 99, 0.6)";
       ctx.shadowBlur = current ? 16 : 8;
       const bearingAligned = astroblade.bearingAligned(index);
-      ctx.fillStyle = complete ? "#8de1c7" : current && !bearingAligned ? "#e98570" : current ? "#f1d58f" : "#aa8a52";
+      const feedback = astroblade.bearingFeedback?.index === index
+        ? astroblade.bearingFeedback : null;
+      ctx.fillStyle = feedback?.kind === "success" ? "#8de1c7"
+        : feedback?.kind === "error" ? "#ef806b"
+          : complete ? "#8de1c7" : current && !bearingAligned ? "#e98570" : current ? "#f1d58f" : "#aa8a52";
       ctx.beginPath();
       for (let vertex = 0; vertex < 8; vertex++) {
         const angle = vertex * Math.PI / 4 - Math.PI / 2;
@@ -479,8 +649,10 @@ export class Renderer {
       ctx.closePath();
       ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = current ? "#fff0bd" : "rgba(226, 192, 125, 0.82)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = feedback?.kind === "success" ? "#aaffdf"
+        : feedback?.kind === "error" ? "#ffc09e"
+          : current ? "#fff0bd" : "rgba(226, 192, 125, 0.82)";
+      ctx.lineWidth = feedback ? 2 + Math.sin(this.elapsed * 20) : 1;
       ctx.beginPath();
       ctx.arc(0, 0, 15, 0, TAU);
       ctx.stroke();
