@@ -155,8 +155,34 @@ export class Renderer {
     this.drawRing(ctx, astroblade, "inner");
     this.drawCore(ctx, astroblade);
     ctx.restore();
+    this.drawBearingSight(ctx, astroblade);
     this.drawBearingMarkers(ctx, astroblade);
     this.drawVictoryAura(ctx, astroblade);
+  }
+
+  drawBearingSight(ctx, astroblade) {
+    const bearing = astroblade.getBearingPoints()[astroblade.bearingIndex];
+    if (!bearing) return;
+    const aligned = astroblade.bearingAligned(bearing.index);
+    ctx.save();
+    ctx.strokeStyle = aligned ? "rgba(141, 225, 199, 0.9)" : "rgba(232, 127, 108, 0.82)";
+    ctx.fillStyle = aligned ? "#9ae8cc" : "#ef8f7a";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(astroblade.center.x, astroblade.center.y);
+    ctx.lineTo(bearing.actualX, bearing.actualY);
+    ctx.stroke();
+    ctx.setLineDash([2, 5]);
+    ctx.beginPath();
+    ctx.moveTo(bearing.actualX, bearing.actualY);
+    ctx.lineTo(bearing.x, bearing.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(bearing.actualX, bearing.actualY, 4.5, 0, TAU);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawVictoryAura(ctx, astroblade) {
@@ -279,7 +305,7 @@ export class Renderer {
     ctx.stroke();
 
     ctx.save();
-    ctx.rotate(ring.angle);
+    ctx.rotate(ring.renderAngle);
     for (let index = 0; index < 60; index++) {
       const angle = (index / 60) * TAU - Math.PI / 2;
       const major = index % 5 === 0;
@@ -349,6 +375,9 @@ export class Renderer {
     ctx.font = "9px Inter, sans-serif";
     ctx.fillStyle = aligned ? "#9ee6ce" : "rgba(229, 203, 147, 0.72)";
     ctx.fillText(aligned ? "ALIGNED" : "TARGET MARK", 0, -radius + 39);
+    ctx.font = "8px Inter, sans-serif";
+    ctx.fillStyle = selected ? "rgba(141, 225, 199, 0.9)" : "rgba(190, 185, 157, 0.65)";
+    ctx.fillText("A / ← CCW    D / → CW", 0, -radius + 51);
     ctx.restore();
   }
 
@@ -407,7 +436,8 @@ export class Renderer {
       ctx.scale(pulse, pulse);
       ctx.shadowColor = complete || current ? "#72d6d0" : "rgba(214, 173, 99, 0.6)";
       ctx.shadowBlur = current ? 16 : 8;
-      ctx.fillStyle = complete ? "#8de1c7" : current ? "#f1d58f" : "#aa8a52";
+      const bearingAligned = astroblade.bearingAligned(index);
+      ctx.fillStyle = complete ? "#8de1c7" : current && !bearingAligned ? "#e98570" : current ? "#f1d58f" : "#aa8a52";
       ctx.beginPath();
       for (let vertex = 0; vertex < 8; vertex++) {
         const angle = vertex * Math.PI / 4 - Math.PI / 2;
