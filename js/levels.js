@@ -13,6 +13,7 @@ export const CIRCUIT_DIRECTIONS = Object.freeze({
   DOWN: 4,
   LEFT: 8,
 });
+const { UP, RIGHT, DOWN, LEFT } = CIRCUIT_DIRECTIONS;
 
 export const WORLD_BOUNDS = Object.freeze({
   left: 24,
@@ -50,7 +51,6 @@ function makeCircuit(
   configuredSources = null,
   configuredDestinations = null,
 ) {
-  const { UP, RIGHT, DOWN, LEFT } = CIRCUIT_DIRECTIONS;
   const locked = new Set(lockedNodes);
   const nodes = [];
 
