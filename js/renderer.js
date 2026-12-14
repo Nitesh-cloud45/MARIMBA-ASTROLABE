@@ -156,6 +156,22 @@ export class Renderer {
     this.drawCore(ctx, astroblade);
     ctx.restore();
     this.drawBearingMarkers(ctx, astroblade);
+    this.drawVictoryAura(ctx, astroblade);
+  }
+
+  drawVictoryAura(ctx, astroblade) {
+    if (astroblade.winPulse <= 0) return;
+    const progress = 1 - astroblade.winPulse / 1.8;
+    ctx.save();
+    ctx.translate(astroblade.center.x, astroblade.center.y);
+    ctx.strokeStyle = `rgba(128, 241, 208, ${1 - progress})`;
+    ctx.shadowColor = "#72d6d0";
+    ctx.shadowBlur = 20;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, CONFIG.OUTER_RING_RADIUS + 26 + progress * 115, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawMount(ctx) {
@@ -194,17 +210,30 @@ export class Renderer {
     ctx.save();
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 6]);
-    ctx.strokeStyle = "rgba(114, 214, 208, 0.3)";
-    ctx.beginPath();
-    points.forEach((point, index) => {
-      if (index >= Math.max(1, completed)) return;
-      const px = point.x - astroblade.center.x;
-      const py = point.y - astroblade.center.y;
-      if (index === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    if (completed === points.length) ctx.closePath();
-    ctx.stroke();
+    ctx.strokeStyle = "rgba(114, 214, 208, 0.68)";
+    const localPoints = points.map((point) => ({
+      x: point.x - astroblade.center.x,
+      y: point.y - astroblade.center.y,
+    }));
+    if (completed >= 1) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(localPoints[0].x, localPoints[0].y);
+      ctx.stroke();
+    }
+    if (completed >= 2) {
+      ctx.beginPath();
+      ctx.moveTo(localPoints[0].x, localPoints[0].y);
+      ctx.lineTo(localPoints[1].x, localPoints[1].y);
+      ctx.stroke();
+    }
+    if (completed >= 3) {
+      ctx.beginPath();
+      ctx.moveTo(localPoints[1].x, localPoints[1].y);
+      ctx.lineTo(localPoints[2].x, localPoints[2].y);
+      ctx.lineTo(localPoints[0].x, localPoints[0].y);
+      ctx.stroke();
+    }
     ctx.setLineDash([]);
     ctx.restore();
   }

@@ -90,6 +90,21 @@ export class Game {
     this.updateHud();
   }
 
+  tutorialRotateDemo() {
+    this.astroblade.rotate("outer", 0.22);
+    this.astroblade.rotate("inner", -0.22);
+    this.audio.playMallet(3);
+    this.updateHud();
+  }
+
+  tutorialBearingDemo() {
+    this.astroblade.rings.outer.angle = this.astroblade.rings.outer.target;
+    this.astroblade.rings.inner.angle = this.astroblade.rings.inner.target;
+    this.astroblade.bearingIndex = 3;
+    this.audio.playVictory();
+    this.updateHud();
+  }
+
   setState(state) {
     this.state = state;
     this.onStateChange(state);
@@ -103,11 +118,12 @@ export class Game {
       if (this.state === "running" || this.state === "paused") this.pause();
     }
 
-    if (this.state === "running") {
-      if (this.input.consume("KeyR")) this.restart();
-      else this.update(deltaTime, timestamp);
+    const shouldRestart = this.input.consume("KeyR");
+    if (shouldRestart && ["running", "won", "lost"].includes(this.state)) {
+      this.restart();
+    } else if (this.state === "running") {
+      this.update(deltaTime, timestamp);
     } else {
-      this.input.consume("KeyR");
       this.input.consumePointerPress();
       this.activeDrag = false;
     }

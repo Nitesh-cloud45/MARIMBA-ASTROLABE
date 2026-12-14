@@ -399,6 +399,17 @@ canvas {
   margin-top: 16px;
 }
 
+.menu-card .tutorial-demo {
+  width: 100%;
+  margin-top: 10px;
+  border-color: rgba(114, 214, 208, 0.6);
+  color: #bcece3;
+}
+
+.menu-card .tutorial-demo.hidden {
+  display: none;
+}
+
 .menu-card .text-button {
   min-height: 32px;
   margin-top: 8px;
