@@ -13,56 +13,6 @@
   to { opacity: 1; }
 }
 
-@keyframes hub-resonance {
-  from { box-shadow: 0 0 2px rgba(114, 214, 208, 0.35); }
-  to { box-shadow: 0 0 9px rgba(114, 214, 208, 0.95); }
-}
-
-@keyframes instability-pulse {
-  from { filter: brightness(0.9); }
-  to { filter: brightness(1.6); }
-}
-
-@keyframes flow-up-out {
-  from { bottom: 0; }
-  to { bottom: 11px; }
-}
-
-@keyframes flow-up-in {
-  from { top: 0; }
-  to { top: 11px; }
-}
-
-@keyframes flow-right-out {
-  from { left: 0; }
-  to { left: 11px; }
-}
-
-@keyframes flow-right-in {
-  from { right: 0; }
-  to { right: 11px; }
-}
-
-@keyframes flow-down-out {
-  from { top: 0; }
-  to { top: 11px; }
-}
-
-@keyframes flow-down-in {
-  from { bottom: 0; }
-  to { bottom: 11px; }
-}
-
-@keyframes flow-left-out {
-  from { right: 0; }
-  to { right: 11px; }
-}
-
-@keyframes flow-left-in {
-  from { left: 0; }
-  to { left: 11px; }
-}
-
 * {
   box-sizing: border-box;
 }
