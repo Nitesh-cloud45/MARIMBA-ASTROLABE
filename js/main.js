@@ -56,7 +56,6 @@ const game = new Game(input, renderer, audio, hud);
 const progress = readProgress();
 game.setCampaignProgress(progress);
 let tutorialStep = 0;
-let activeCircuit = null;
 
 const tutorialSteps = [
   {
@@ -136,12 +135,11 @@ function showTutorialStep() {
 }
 
 function renderCircuit(circuit, configuration, level) {
-  activeCircuit = circuit;
   const board = document.getElementById("circuitBoard");
   board.replaceChildren();
   board.style.setProperty("--circuit-columns", configuration.columns);
   document.getElementById("circuitKicker").textContent = `LEVEL ${level.id} · CIRCUIT ${game.stageIndex + 1}`;
-  document.getElementById("circuitTitle").textContent = `${level.name.replaceAll(" ", " ")} · RESTORE THE PATH`;
+  document.getElementById("circuitTitle").textContent = `${level.name} · RESTORE THE PATH`;
 
   const powered = circuit.getPoweredNodes();
   configuration.nodes.forEach((node, index) => {
