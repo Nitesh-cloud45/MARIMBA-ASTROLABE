@@ -76,7 +76,7 @@ export const LEVELS = Object.freeze([
     name: "BROKEN CONSTELLATION",
     chamber: "Broken Constellation",
     difficulty: "DEMANDING",
-    objective: "SOLVE THREE DISTINCT RING PAIRS AND TRACE FOURTEEN LINKED STAR BEARINGS.",
+    objective: "SOLVE THREE DISTINCT RING PAIRS AND TRACE THIRTEEN LINKED STAR BEARINGS.",
     dawnSeconds: 190,
     finalRingSeconds: 13,
     stages: Object.freeze([
