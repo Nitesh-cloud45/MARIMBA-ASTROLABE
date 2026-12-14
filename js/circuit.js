@@ -229,6 +229,7 @@ export class CelestialCircuit {
   }
 
   isComplete() {
-    return this.routes.every((route) => this.getRoutePath(route) !== null);
+    return this.routes.every((route) => this.getRoutePath(route) !== null)
+      && this.getMetrics().faults === 0;
   }
 }

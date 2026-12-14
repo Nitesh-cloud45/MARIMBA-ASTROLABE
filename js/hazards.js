@@ -30,7 +30,9 @@ export class CrumblingFloor {
         tile.state = "warning";
         tile.remaining = this.configuration.collapseSeconds ?? 2;
         events.push({ type: "warning", tile });
-      } else if (tile.state === "warning") {
+      }
+
+      if (tile.state === "warning") {
         tile.remaining = Math.max(0, tile.remaining - deltaTime);
       }
 
