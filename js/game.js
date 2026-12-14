@@ -263,7 +263,7 @@ export class Game {
   updateHud() {
     const selected = this.astroblade.selectedRing;
     const angle = this.astroblade.rings[selected].angle;
-    const bearing = Math.round(((angle * 180 / Math.PI) + 360) % 360);
+    const bearing = Math.round(((angle * 180 / Math.PI) + 360) % 360) % 360;
     let status = `${selected.toUpperCase()} · ${String(bearing).padStart(3, "0")}°`;
     if (this.astroblade.ringAligned(selected)) status = `${selected.toUpperCase()} · ALIGNED`;
     if (this.astroblade.bearingIndex === 3) status = "STAR BEARINGS TRIANGULATED";

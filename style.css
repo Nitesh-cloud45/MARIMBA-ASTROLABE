@@ -441,6 +441,69 @@ canvas {
   box-shadow: 0 0 42px rgba(114, 214, 208, 0.16), 0 24px 80px rgba(0, 0, 0, 0.48);
 }
 
+.mallet-dock {
+  width: min(940px, 100%);
+  margin: 10px auto 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(214, 173, 99, 0.34);
+  background: linear-gradient(110deg, rgba(10, 28, 47, 0.94), rgba(13, 35, 51, 0.82));
+}
+
+.mallet-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+#pitchFeedback {
+  color: #a7dcd5;
+  font-size: 10px;
+}
+
+.mallet-controls,
+.pitch-options,
+.rotation-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pitch-options {
+  flex: 1;
+}
+
+.mallet-dock button {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid rgba(197, 161, 98, 0.5);
+  background: rgba(15, 36, 55, 0.94);
+  color: #e0dcc9;
+  cursor: pointer;
+  font-family: Cinzel, Georgia, serif;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.mallet-dock button:hover,
+.mallet-dock button[aria-pressed="true"] {
+  border-color: #8de1c7;
+  background: rgba(42, 84, 85, 0.9);
+  color: #f5e6b8;
+}
+
+.mallet-dock button small {
+  margin-left: 3px;
+  color: #89c9c4;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 9px;
+}
+
+.rotation-controls button {
+  min-width: 70px;
+  color: #b7ddd5;
+}
+
 kbd {
   display: inline-grid;
   min-width: 26px;
@@ -478,69 +541,6 @@ kbd {
   .hud-row,
   .hud-block {
     min-height: 38px;
-  }
-
-  .mallet-dock {
-    width: min(940px, 100%);
-    margin: 10px auto 0;
-    padding: 9px 12px;
-    border: 1px solid rgba(214, 173, 99, 0.34);
-    background: linear-gradient(110deg, rgba(10, 28, 47, 0.94), rgba(13, 35, 51, 0.82));
-  }
-
-  .mallet-heading {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 7px;
-  }
-
-  #pitchFeedback {
-    color: #a7dcd5;
-    font-size: 10px;
-  }
-
-  .mallet-controls,
-  .pitch-options,
-  .rotation-controls {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .pitch-options {
-    flex: 1;
-  }
-
-  .mallet-dock button {
-    min-height: 34px;
-    padding: 4px 8px;
-    border: 1px solid rgba(197, 161, 98, 0.5);
-    background: rgba(15, 36, 55, 0.94);
-    color: #e0dcc9;
-    cursor: pointer;
-    font-family: Cinzel, Georgia, serif;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .mallet-dock button:hover,
-  .mallet-dock button[aria-pressed="true"] {
-    border-color: #8de1c7;
-    background: rgba(42, 84, 85, 0.9);
-    color: #f5e6b8;
-  }
-
-  .mallet-dock button small {
-    margin-left: 3px;
-    color: #89c9c4;
-    font-family: Inter, system-ui, sans-serif;
-    font-size: 9px;
-  }
-
-  .rotation-controls button {
-    min-width: 70px;
-    color: #b7ddd5;
   }
 
   .controls {

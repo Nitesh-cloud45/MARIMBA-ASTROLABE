@@ -57,7 +57,7 @@ export class HUD {
 }
 
 function toBearingDegrees(angle) {
-  return Math.round(((angle * 180 / Math.PI) + 360) % 360);
+  return Math.round(((angle * 180 / Math.PI) + 360) % 360) % 360;
 }
 
 function formatBearing(degrees) {

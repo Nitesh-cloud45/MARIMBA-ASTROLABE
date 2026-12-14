@@ -7,7 +7,11 @@ export class InputManager {
     this.mouse = { x: CONFIG.LOGICAL_WIDTH / 2, y: CONFIG.LOGICAL_HEIGHT / 2, down: false };
     this.justPressed = new Set();
     this.pointerPressed = false;
-    this.onBlur = () => this.keys.clear();
+    this.onBlur = () => {
+      this.keys.clear();
+      this.mouse.down = false;
+      this.pointerPressed = false;
+    };
 
     this.onKeyDown = (event) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) {
