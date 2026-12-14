@@ -1,6 +1,5 @@
 import { CONFIG } from "./config.js";
 import { Astroblade, normalizeAngle } from "./astroblade.js";
-import { CelestialCircuit } from "./circuit.js";
 import { Player } from "./player.js";
 import { AcousticDampenerField, CrumblingFloor } from "./hazards.js";
 import { getLevel, isLevelPlayable, LEVELS } from "./levels.js";
@@ -16,7 +15,6 @@ export class Game {
     this.stageIndex = 0;
     this.stage = this.level.stages[0];
     this.astroblade = new Astroblade(this.stage);
-    this.circuit = null;
     this.player = new Player({ x: 54, y: 676 });
     this.floor = null;
     this.dampenerField = null;
@@ -42,9 +40,6 @@ export class Game {
     this.onOutcome = () => {};
     this.onPitchChange = () => {};
     this.onLevelComplete = () => {};
-    this.onCircuitChange = () => {};
-    this.onDampenerBeatChange = () => {};
-    this.lastDampenerStatus = "DAMPENERS · NONE";
     this.loop = this.loop.bind(this);
     this.updateHud();
     this.renderer.draw(this.astroblade, 0, this.level, this);
@@ -54,7 +49,6 @@ export class Game {
     this.dampenerField = this.level.dampeners
       ? new AcousticDampenerField(this.level.dampeners)
       : null;
-    this.lastDampenerStatus = this.dampenerField?.getBeatState() ?? "DAMPENERS · NONE";
     this.floor = null;
     this.player.reset(this.level.floorRoute?.spawn ?? { x: 54, y: 676 });
     this.disruptionSeconds = 0;
@@ -79,7 +73,6 @@ export class Game {
     this.level = getLevel(levelNumber);
     this.dawnSeconds = this.level.dawnSeconds;
     this.elapsed = 0;
-    this.circuit = null;
     this.initializeLevelHazards();
     this.beginStage(0, false);
     this.setState("running");
@@ -98,7 +91,6 @@ export class Game {
     this.stageMessage = `STAGE ${stageIndex + 1} · ALIGN THE ${this.stage.firstRing.toUpperCase()} RING FIRST`;
     this.wasAligned = { outer: false, inner: false };
     this.activeDrag = false;
-    this.circuit = null;
     this.floor = null;
     if (changeState) this.setState("running");
     this.onPitchChange(this.astroblade.selectedPitch);
@@ -113,7 +105,7 @@ export class Game {
   }
 
   pause() {
-    if (this.state === "running" || this.state === "circuit" || this.state === "traverse") {
+    if (this.state === "running" || this.state === "traverse") {
       this.resumeState = this.state;
       this.setState("paused");
     } else if (this.state === "paused") {
@@ -138,7 +130,6 @@ export class Game {
     this.audio.initialize();
     this.dawnSeconds = this.level.dawnSeconds;
     this.elapsed = 0;
-    this.circuit = null;
     this.initializeLevelHazards();
     this.beginStage(0, false);
     this.setState("running");
@@ -206,13 +197,13 @@ export class Game {
     this.lastTime = timestamp;
 
     if (this.input.consume("KeyP") || this.input.consume("Escape")) {
-      if (["running", "paused", "circuit", "traverse"].includes(this.state)) this.pause();
+      if (["running", "paused", "traverse"].includes(this.state)) this.pause();
     }
 
     const shouldRestart = this.input.consume("KeyR");
-    if (shouldRestart && ["running", "paused", "tutorial", "circuit", "traverse", "won", "lost", "campaignWon"].includes(this.state)) {
+    if (shouldRestart && ["running", "paused", "tutorial", "traverse", "won", "lost", "campaignWon"].includes(this.state)) {
       this.restart();
-    } else if (this.state === "running" || this.state === "circuit" || this.state === "traverse") {
+    } else if (this.state === "running" || this.state === "traverse") {
       this.update(deltaTime, timestamp);
     } else {
       this.input.consumePointerPress();
@@ -225,16 +216,11 @@ export class Game {
   }
 
   update(deltaTime, timestamp) {
-    if (this.state !== "running" && this.state !== "circuit" && this.state !== "traverse") return;
+    if (this.state !== "running" && this.state !== "traverse") return;
     this.elapsed += deltaTime;
     this.disruptionSeconds = Math.max(0, this.disruptionSeconds - deltaTime);
     this.disruptionCooldown = Math.max(0, this.disruptionCooldown - deltaTime);
     this.dampenerField?.update(deltaTime);
-    const dampenerStatus = this.dampenerField?.getBeatState() ?? "DAMPENERS · NONE";
-    if (dampenerStatus !== this.lastDampenerStatus) {
-      this.lastDampenerStatus = dampenerStatus;
-      this.onDampenerBeatChange(dampenerStatus);
-    }
     this.dawnSeconds = Math.max(0, this.dawnSeconds - deltaTime);
     if (this.dawnSeconds <= 0) {
       this.finalRingSeconds = null;
@@ -412,24 +398,12 @@ export class Game {
     return Boolean(this.dampenerField?.isActiveAtAngle(ring.angle));
   }
 
-  triggerDampenerDisruption(target) {
+  triggerDampenerDisruption() {
     if (this.disruptionCooldown > 0) return false;
     this.disruptionSeconds = 0.85;
     this.disruptionCooldown = 1.6;
-    this.stageMessage = target === "circuit"
-      ? "OFF-BEAT PULSE · CIRCUIT INPUT DISRUPTED"
-      : "OFF-BEAT PULSE · CONTROLS DISRUPTED";
-    if (target === "circuit" && this.circuit) {
-      if (this.circuit.addInstability(6)) {
-        this.audio.playOverload();
-        this.stageMessage = "ACOUSTIC SURGE · CIRCUIT RESET";
-      } else {
-        this.audio.playError();
-      }
-      this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
-    } else {
-      this.audio.playDampener();
-    }
+    this.stageMessage = "OFF-BEAT PULSE · CONTROLS DISRUPTED";
+    this.audio.playDampener();
     this.updateHud();
     return true;
   }
@@ -441,57 +415,10 @@ export class Game {
       return;
     }
     this.audio.playAlignment();
-
-    const circuitConfig = this.level.circuits[this.stageIndex];
-    if (circuitConfig) {
-      this.circuit = new CelestialCircuit(circuitConfig);
-      this.stageMessage = "STAR PATH COMPLETE · RESTORE THE CELESTIAL CIRCUIT";
-      this.setState("circuit");
-      this.onCircuitChange(this.circuit, circuitConfig, this.level);
-      this.updateHud();
-      return;
-    }
-    this.advanceAfterInterlude();
+    this.advanceAfterStage();
   }
 
-  rotateCircuitNode(index, direction = 1) {
-    if (this.state !== "circuit" || !this.circuit) return false;
-    if (this.disruptionSeconds > 0) return false;
-    if (this.dampenerField?.isActive()) {
-      this.triggerDampenerDisruption("circuit");
-      return false;
-    }
-    const rotated = this.circuit.rotate(index, direction);
-    if (rotated) {
-      if (this.circuit.lastAction === "overload") {
-        this.audio.playOverload();
-        this.stageMessage = "CELESTIAL OVERLOAD · CIRCUIT RESTORED TO CHECKPOINT";
-      } else if (this.circuit.lastAction === "stabilized") {
-        this.audio.playCircuitConnect();
-      } else {
-        this.audio.playMallet((this.circuit.rotations[index] + 2) % CONFIG.MALLET_PITCHES.length);
-      }
-      this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
-    }
-    return rotated;
-  }
-
-  resetCircuit() {
-    if (this.state !== "circuit" || !this.circuit) return false;
-    this.circuit.reset();
-    this.audio.playCircuitReset();
-    this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
-    return true;
-  }
-
-  continueCircuit() {
-    if (this.state !== "circuit" || !this.circuit || !this.circuit.complete) return false;
-    this.audio.playAlignment();
-    this.advanceAfterInterlude();
-    return true;
-  }
-
-  advanceAfterInterlude() {
+  advanceAfterStage() {
     if (this.level.floorRoute && this.stageIndex + 1 < this.level.stages.length) {
       this.beginFloorTraversal();
       return;
@@ -565,7 +492,6 @@ export class Game {
     if (this.astroblade.ringAligned(selected)) status = `${selected.toUpperCase()} · ALIGNED`;
     if (this.alignmentPhase === 2) status = "FINAL RING · COUNTDOWN ACTIVE";
     if (this.alignmentPhase === 3) status = `STAR ${Math.min(this.astroblade.bearingIndex + 1, this.stage.stars.length)} / ${this.stage.stars.length}`;
-    if (this.state === "circuit") status = "CELESTIAL CIRCUIT";
     if (this.state === "won") status = "LEVEL COMPLETE";
     if (this.state === "campaignWon") status = "CAMPAIGN COMPLETE";
     if (this.state === "lost") status = "DAWN · RETRY AVAILABLE";
@@ -585,7 +511,6 @@ export class Game {
       dampenerStatus: this.dampenerField?.getBeatState() ?? "DAMPENERS · NONE",
       disruptionSeconds: this.disruptionSeconds,
       traversal: this.state === "traverse",
-      circuitInstability: this.circuit?.instability ?? 0,
       objective: this.level.objective,
       status,
       astroblade: this.astroblade,
