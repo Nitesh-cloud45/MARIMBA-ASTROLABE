@@ -39,7 +39,7 @@ export class Astroblade {
   }
 
   rotateSelectedByPitch(direction) {
-    const degrees = CONFIG.PITCH_STEP_DEGREES[this.selectedPitch];
+    const degrees = CONFIG.MALLET_PITCHES[this.selectedPitch].stepDegrees;
     return this.rotate(this.selectedRing, direction * degrees * Math.PI / 180);
   }
 

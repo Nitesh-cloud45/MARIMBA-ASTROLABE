@@ -1,3 +1,4 @@
+import { CONFIG } from "./config.js";
 import { InputManager } from "./input.js";
 import { Renderer } from "./renderer.js";
 import { Game } from "./game.js";
@@ -34,7 +35,7 @@ const tutorialSteps = [
   },
   {
     title: "Turn the rings",
-    text: "Press 1 or 2 to select the outer or inner ring, then use A/D (or the arrow keys) to turn it. You can also drag directly around either ring. Each adjustment sounds a pitched marimba note.",
+    text: "Press 1 or 2 to select a ring. Choose a mallet pitch with Z–M, then tap A/D (or the arrow keys) to rotate by that pitch's step size. Low pitches make fine 1° turns; higher pitches turn up to 12°. Drag a ring for smooth fine adjustment.",
   },
   {
     title: "Read the target",
@@ -94,6 +95,23 @@ game.onStateChange = (state) => {
 game.onRestart = () => {
   for (const overlay of Object.values(overlays)) overlay.classList.add("hidden");
 };
+const pitchButtons = Array.from(document.querySelectorAll("[data-pitch]"));
+game.onPitchChange = (index) => {
+  const pitch = CONFIG.MALLET_PITCHES[index];
+  for (const button of pitchButtons) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.pitch) === index));
+  }
+  document.getElementById("pitchFeedback").textContent =
+    `${pitch.name} moves the selected ring ${pitch.stepDegrees}° per tap.`;
+};
+game.onPitchChange(game.astroblade.selectedPitch);
+
+for (const button of pitchButtons) {
+  button.addEventListener("click", () => game.setPitch(Number(button.dataset.pitch)));
+}
+document.getElementById("rotateCounterclockwise").addEventListener("click", () => game.rotateSelected(-1));
+document.getElementById("rotateClockwise").addEventListener("click", () => game.rotateSelected(1));
+
 document.getElementById("playButton").addEventListener("click", () => game.start());
 document.getElementById("levelOneButton").addEventListener("click", () => game.start());
 document.getElementById("tutorialButton").addEventListener("click", () => {

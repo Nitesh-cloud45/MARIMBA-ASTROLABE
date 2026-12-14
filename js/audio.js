@@ -1,3 +1,5 @@
+import { CONFIG } from "./config.js";
+
 export class AudioManager {
   constructor() {
     this.context = null;
@@ -81,9 +83,16 @@ export class AudioManager {
   }
 
   playMallet(pitchIndex = 0) {
-    const notes = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
-    this.playTone(notes[Math.abs(pitchIndex) % notes.length], 0.24, "sine", 0.14);
-    this.playTone(notes[(Math.abs(pitchIndex) + 2) % notes.length] * 2, 0.12, "triangle", 0.035);
+    const pitches = CONFIG.MALLET_PITCHES;
+    const pitch = pitches[Math.abs(pitchIndex) % pitches.length];
+    const overtone = pitches[(Math.abs(pitchIndex) + 2) % pitches.length];
+    this.playTone(pitch.frequency, 0.24, "sine", 0.14);
+    this.playTone(overtone.frequency * 2, 0.12, "triangle", 0.035);
+  }
+
+  playError() {
+    this.playTone(184.99, 0.22, "triangle", 0.12);
+    this.playTone(174.61, 0.28, "sine", 0.1, 0.08);
   }
 
   playAlignment() {

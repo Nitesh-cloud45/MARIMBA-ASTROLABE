@@ -1,8 +1,6 @@
 import { CONFIG } from "./config.js";
 import { Astroblade, normalizeAngle } from "./astroblade.js";
 
-const PITCH_NAMES = ["C4", "D4", "E4", "G4", "A4", "C5", "D5"];
-
 export class Game {
   constructor(input, renderer, audio, hud) {
     this.input = input;
@@ -21,6 +19,7 @@ export class Game {
     this.onStateChange = () => {};
     this.onRestart = () => {};
     this.onOutcome = () => {};
+    this.onPitchChange = () => {};
     this.loop = this.loop.bind(this);
     this.hud.update({
       levelNumber: CONFIG.LEVEL,
@@ -43,7 +42,9 @@ export class Game {
     this.dawnSeconds = CONFIG.DAWN_SECONDS;
     this.astroblade.reset();
     this.wasAligned = { outer: false, inner: false };
+    this.onPitchChange(this.astroblade.selectedPitch);
     this.setState("running");
+    this.updateHud();
     this.startLoop();
   }
 
@@ -62,6 +63,7 @@ export class Game {
   openTutorial() {
     this.audio.initialize();
     this.astroblade.reset();
+    this.onPitchChange(this.astroblade.selectedPitch);
     this.setState("tutorial");
     this.startLoop();
   }
@@ -77,7 +79,9 @@ export class Game {
     this.astroblade.reset();
     this.wasAligned = { outer: false, inner: false };
     this.activeDrag = false;
+    this.onPitchChange(this.astroblade.selectedPitch);
     this.setState("running");
+    this.updateHud();
     this.onRestart();
     this.startLoop();
   }
@@ -103,6 +107,28 @@ export class Game {
     this.astroblade.bearingIndex = 3;
     this.audio.playVictory();
     this.updateHud();
+  }
+
+  setPitch(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= CONFIG.MALLET_PITCHES.length) {
+      return false;
+    }
+    if (this.astroblade.selectedPitch === index) return true;
+    this.astroblade.selectedPitch = index;
+    this.audio.playMallet(index);
+    this.onPitchChange(index);
+    this.updateHud();
+    return true;
+  }
+
+  rotateSelected(direction) {
+    if (this.state !== "running" || (direction !== -1 && direction !== 1)) return false;
+    this.astroblade.rotateSelectedByPitch(direction);
+    this.audio.playMallet(this.astroblade.selectedPitch);
+    this.astroblade.revalidateBearings();
+    this.checkAlignment();
+    this.updateHud();
+    return true;
   }
 
   setState(state) {
@@ -137,11 +163,13 @@ export class Game {
     this.dawnSeconds = Math.max(0, this.dawnSeconds - deltaTime);
     this.processKeyboard(deltaTime, timestamp);
     this.processPointer(timestamp);
+    this.astroblade.revalidateBearings();
     this.checkAlignment();
     this.updateHud();
 
     if (this.dawnSeconds <= 0) {
       this.setState("lost");
+      this.updateHud();
       this.onOutcome("lost");
       return;
     }
@@ -149,6 +177,7 @@ export class Game {
     if (this.astroblade.getAllRingsAligned() && this.astroblade.bearingIndex === 3) {
       this.setState("won");
       this.astroblade.winPulse = 1.8;
+      this.updateHud();
       this.audio.playVictory();
       this.onOutcome("won");
     }
@@ -162,14 +191,15 @@ export class Game {
       this.astroblade.selectRing("inner");
     }
 
-    let direction = 0;
-    if (this.input.isDown("KeyA", "ArrowLeft", "KeyQ")) direction -= 1;
-    if (this.input.isDown("KeyD", "ArrowRight", "KeyE")) direction += 1;
-    if (direction === 0) return;
+    CONFIG.MALLET_PITCHES.forEach((pitch, index) => {
+      if (this.input.consume(pitch.key)) this.setPitch(index);
+    });
 
-    const ring = this.astroblade.selectedRing;
-    this.astroblade.rotate(ring, direction * deltaTime * 1.05);
-    this.playAdjustmentNote(ring, timestamp);
+    const counterclockwise = this.input.consume("KeyA") || this.input.consume("ArrowLeft");
+    const clockwise = this.input.consume("KeyD") || this.input.consume("ArrowRight");
+    if (counterclockwise !== clockwise) {
+      this.rotateSelected(counterclockwise ? -1 : 1);
+    }
   }
 
   processPointer(timestamp) {
@@ -184,6 +214,7 @@ export class Game {
         this.activeDrag = false;
         const result = this.astroblade.clickBearing(star.index);
         if (result.accepted) this.audio.playAlignment();
+        else this.audio.playError();
         return;
       }
 
@@ -211,15 +242,13 @@ export class Game {
       const ring = this.astroblade.selectedRing;
       this.astroblade.rotate(ring, delta);
       this.dragAngle = angle;
-      this.playAdjustmentNote(ring, timestamp);
+      this.playAdjustmentNote(timestamp);
     }
   }
 
-  playAdjustmentNote(ring, timestamp) {
+  playAdjustmentNote(timestamp) {
     if (timestamp - this.lastNoteAt < 125) return;
-    const angle = this.astroblade.rings[ring].angle;
-    const pitchIndex = Math.floor(((angle + Math.PI) / (Math.PI * 2)) * PITCH_NAMES.length) % PITCH_NAMES.length;
-    this.audio.playMallet(pitchIndex);
+    this.audio.playMallet(this.astroblade.selectedPitch);
     this.lastNoteAt = timestamp;
   }
 
@@ -234,12 +263,12 @@ export class Game {
   updateHud() {
     const selected = this.astroblade.selectedRing;
     const angle = this.astroblade.rings[selected].angle;
-    const bearing = (Math.round((((angle * 180 / Math.PI) + 360) % 360) / 5) * 5) % 360;
-    const pitchIndex = Math.floor(((angle + Math.PI) / (Math.PI * 2)) * PITCH_NAMES.length) % PITCH_NAMES.length;
-    const pitch = PITCH_NAMES[pitchIndex];
-    let status = `${selected.toUpperCase()} · ${String(bearing).padStart(3, "0")}° · ${pitch}`;
-    if (this.astroblade.ringAligned(selected)) status = `${selected.toUpperCase()} · ALIGNED · ${pitch}`;
+    const bearing = Math.round(((angle * 180 / Math.PI) + 360) % 360);
+    let status = `${selected.toUpperCase()} · ${String(bearing).padStart(3, "0")}°`;
+    if (this.astroblade.ringAligned(selected)) status = `${selected.toUpperCase()} · ALIGNED`;
     if (this.astroblade.bearingIndex === 3) status = "STAR BEARINGS TRIANGULATED";
+    if (this.state === "won") status = "PUZZLE COMPLETE";
+    if (this.state === "lost") status = "DAWN · RETRY AVAILABLE";
 
     this.hud.update({
       levelNumber: CONFIG.LEVEL,

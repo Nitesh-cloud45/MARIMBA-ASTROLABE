@@ -10,7 +10,15 @@ export const CONFIG = Object.freeze({
   INNER_RING_RADIUS: 151,
   RING_TOLERANCE: 0.055,
   BEARING_TOLERANCE: 0.09,
-  PITCH_STEP_DEGREES: Object.freeze([1, 2, 3, 4, 6, 9, 12]),
+  MALLET_PITCHES: Object.freeze([
+    Object.freeze({ key: "KeyZ", name: "C4", frequency: 261.63, stepDegrees: 1 }),
+    Object.freeze({ key: "KeyX", name: "D4", frequency: 293.66, stepDegrees: 2 }),
+    Object.freeze({ key: "KeyC", name: "E4", frequency: 329.63, stepDegrees: 3 }),
+    Object.freeze({ key: "KeyV", name: "G4", frequency: 392, stepDegrees: 4 }),
+    Object.freeze({ key: "KeyB", name: "A4", frequency: 440, stepDegrees: 6 }),
+    Object.freeze({ key: "KeyN", name: "C5", frequency: 523.25, stepDegrees: 9 }),
+    Object.freeze({ key: "KeyM", name: "D5", frequency: 587.33, stepDegrees: 12 }),
+  ]),
   OBJECTIVE: "ALIGN BOTH ALTITUDE RINGS AND TRIANGULATE THE STAR BEARINGS BEFORE DAWN.",
   COLORS: Object.freeze({
     navy: "#071426",
