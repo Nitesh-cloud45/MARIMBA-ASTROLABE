@@ -37,3 +37,18 @@ procedurally generated Web Audio mallet tones and a synthesized ambient bed.
 - `js/audio.js`: generated ambient and feedback audio
 - `js/hud.js`: alignment, targets, timer, and status
 - `js/main.js`: menus, tutorial, settings, and screen transitions
+
+## Verification
+
+Validated in a browser served with `python -m http.server 8080`:
+
+- Canvas and observatory render at desktop and narrow viewport sizes without
+  distorting the 16:9 playfield.
+- Keyboard ring selection/rotation and pointer dragging both adjust ring
+  bearings.
+- Each ring confirms independently; star clicks before alignment are rejected,
+  out-of-order sightings reset, and the ordered three-star path wins only after
+  both rings align.
+- Pause/resume, instant restart, tutorial retry/demonstrations, level selection,
+  volume, and mute controls respond.
+- No browser console or page errors were observed during the checks.
