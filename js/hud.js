@@ -42,7 +42,8 @@ export class HUD {
         const actual = toBearingDegrees(bearing.actualBearing);
         const error = Math.round(Math.abs(bearing.error) * 180 / Math.PI);
         this.bearings.textContent = `${bearing.name} · TARGET ${formatBearing(target)}°`;
-        this.bearingActual.textContent = `ACTUAL ${formatBearing(actual)}° · ERROR ${error}°`;
+        this.bearingActual.textContent =
+          `${astroblade.bearingAligned(bearing.index) ? "ON BEARING" : "ACTUAL"} ${formatBearing(actual)}° · ERROR ${error}°`;
       } else {
         this.bearings.textContent = "ALL THREE BEARINGS SIGHTED";
         this.bearingActual.textContent = "TRIANGULATION COMPLETE";

@@ -9,7 +9,7 @@ export const CONFIG = Object.freeze({
   OUTER_RING_RADIUS: 208,
   INNER_RING_RADIUS: 151,
   RING_TOLERANCE: 0.055,
-  BEARING_TOLERANCE: 0.09,
+  BEARING_TOLERANCE: 0.1,
   MALLET_PITCHES: Object.freeze([
     Object.freeze({ key: "KeyZ", name: "C4", frequency: 261.63, stepDegrees: 1 }),
     Object.freeze({ key: "KeyX", name: "D4", frequency: 293.66, stepDegrees: 2 }),

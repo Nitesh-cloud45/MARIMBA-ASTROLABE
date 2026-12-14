@@ -161,7 +161,7 @@ export class Game {
 
   update(deltaTime, timestamp) {
     this.dawnSeconds = Math.max(0, this.dawnSeconds - deltaTime);
-    this.processKeyboard(deltaTime, timestamp);
+    this.processKeyboard(timestamp);
     this.processPointer(timestamp);
     this.astroblade.revalidateBearings();
     this.checkAlignment();
@@ -183,7 +183,7 @@ export class Game {
     }
   }
 
-  processKeyboard(deltaTime, timestamp) {
+  processKeyboard(timestamp) {
     if (this.input.consume("Digit1") || this.input.consume("Numpad1")) {
       this.astroblade.selectRing("outer");
     }
