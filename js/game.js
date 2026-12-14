@@ -391,14 +391,38 @@ export class Game {
   }
 
   getDampenerAngles() {
-    if (!this.level.dampeners) return [];
-    return Array.from({ length: this.level.dampeners.count }, (_, index) =>
-      normalizeAngle(this.elapsed * this.level.dampeners.speed + index * this.level.dampeners.phase));
+    return this.dampenerField?.getMarkers().map((marker) => marker.angle) ?? [];
+  }
+
+  getDampenerStates() {
+    return this.dampenerField?.getMarkers() ?? [];
   }
 
   isRingDampened(ringName) {
     const ring = this.astroblade.rings[ringName];
-    return this.getDampenerAngles().some((angle) => Math.abs(normalizeAngle(angle - ring.angle)) < 0.13);
+    return Boolean(this.dampenerField?.isActiveAtAngle(ring.angle));
+  }
+
+  triggerDampenerDisruption(target) {
+    if (this.disruptionCooldown > 0) return false;
+    this.disruptionSeconds = 0.85;
+    this.disruptionCooldown = 1.6;
+    this.stageMessage = target === "circuit"
+      ? "OFF-BEAT PULSE · CIRCUIT INPUT DISRUPTED"
+      : "OFF-BEAT PULSE · CONTROLS DISRUPTED";
+    if (target === "circuit" && this.circuit) {
+      if (this.circuit.addInstability(6)) {
+        this.audio.playOverload();
+        this.stageMessage = "ACOUSTIC SURGE · CIRCUIT RESET";
+      } else {
+        this.audio.playError();
+      }
+      this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
+    } else {
+      this.audio.playDampener();
+    }
+    this.updateHud();
+    return true;
   }
 
   completeStage() {
@@ -418,14 +442,26 @@ export class Game {
       this.updateHud();
       return;
     }
-    this.beginStage(this.stageIndex + 1);
+    this.advanceAfterInterlude();
   }
 
   rotateCircuitNode(index, direction = 1) {
     if (this.state !== "circuit" || !this.circuit) return false;
+    if (this.disruptionSeconds > 0) return false;
+    if (this.dampenerField?.isActive()) {
+      this.triggerDampenerDisruption("circuit");
+      return false;
+    }
     const rotated = this.circuit.rotate(index, direction);
     if (rotated) {
-      this.audio.playMallet((this.circuit.rotations[index] + 2) % CONFIG.MALLET_PITCHES.length);
+      if (this.circuit.lastAction === "overload") {
+        this.audio.playOverload();
+        this.stageMessage = "CELESTIAL OVERLOAD · CIRCUIT RESTORED TO CHECKPOINT";
+      } else if (this.circuit.lastAction === "stabilized") {
+        this.audio.playCircuitConnect();
+      } else {
+        this.audio.playMallet((this.circuit.rotations[index] + 2) % CONFIG.MALLET_PITCHES.length);
+      }
       this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
     }
     return rotated;
@@ -434,6 +470,7 @@ export class Game {
   resetCircuit() {
     if (this.state !== "circuit" || !this.circuit) return false;
     this.circuit.reset();
+    this.audio.playCircuitReset();
     this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
     return true;
   }
@@ -441,8 +478,62 @@ export class Game {
   continueCircuit() {
     if (this.state !== "circuit" || !this.circuit || !this.circuit.complete) return false;
     this.audio.playAlignment();
-    this.beginStage(this.stageIndex + 1);
+    this.advanceAfterInterlude();
     return true;
+  }
+
+  advanceAfterInterlude() {
+    if (this.level.floorRoute && this.stageIndex + 1 < this.level.stages.length) {
+      this.beginFloorTraversal();
+      return;
+    }
+    this.beginStage(this.stageIndex + 1);
+  }
+
+  beginFloorTraversal() {
+    this.floor = new CrumblingFloor(this.level.floorRoute);
+    this.player.reset(this.level.floorRoute.spawn);
+    this.activeDrag = false;
+    this.stageMessage = "CROSS THE CRACKING FLOOR · MOVE WITH WASD OR ARROWS";
+    this.setState("traverse");
+    this.updateHud();
+  }
+
+  updateTraversal(deltaTime) {
+    if (!this.floor) return;
+    this.player.update(deltaTime, this.input, []);
+    const events = this.floor.update(deltaTime, this.player);
+    let fell = false;
+    for (const event of events) {
+      if (event.type === "warning") {
+        this.audio.playFloorWarning();
+        this.stageMessage = "FLOOR CRACKING · KEEP MOVING";
+      } else if (event.type === "collapse") {
+        this.audio.playCollapse();
+        this.renderer.emitBurst?.(
+          event.tile.x + event.tile.width / 2,
+          event.tile.y + event.tile.height / 2,
+          "#d59b5b",
+          12,
+        );
+      } else if (event.type === "fall") {
+        fell = true;
+      }
+    }
+
+    if (fell) {
+      this.player.reset(this.level.floorRoute.spawn);
+      this.floor.reset();
+      this.stageMessage = "TILE COLLAPSED · CHECKPOINT RESTORED · TRY THE RUN AGAIN";
+      this.audio.playError();
+      this.updateHud();
+      return;
+    }
+
+    if (this.player.x + this.player.radius >= this.level.floorRoute.exitX) {
+      this.floor = null;
+      this.beginStage(this.stageIndex + 1);
+    }
   }
 
   completeLevel() {
