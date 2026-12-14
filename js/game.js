@@ -385,10 +385,6 @@ export class Game {
     this.audio.playError();
   }
 
-  getDampenerAngles() {
-    return this.dampenerField?.getMarkers().map((marker) => marker.angle) ?? [];
-  }
-
   getDampenerStates() {
     return this.dampenerField?.getMarkers() ?? [];
   }
