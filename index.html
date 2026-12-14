@@ -122,12 +122,19 @@
             <h2 id="circuitTitle">Reconnect the star path</h2>
             <p id="circuitInstructions">Rotate the nodes until energy flows from the source to the destination. Arrow keys rotate a focused node; Enter or Space also works.</p>
             <p id="circuitStatus" class="circuit-status" aria-live="polite">Energy path inactive</p>
+            <div class="circuit-instability" aria-label="Celestial network stability">
+              <span>NETWORK INSTABILITY</span>
+              <div class="instability-track" role="progressbar" aria-label="Circuit instability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <i id="circuitInstabilityBar"></i>
+              </div>
+              <strong id="circuitInstabilityValue">0%</strong>
+            </div>
             <div id="circuitBoard" class="circuit-board" role="group" aria-label="Rotatable circuit nodes"></div>
             <div class="circuit-actions">
               <button id="circuitResetButton" type="button">Reset circuit</button>
               <button id="circuitContinueButton" class="primary-button" type="button" disabled>Next astrolabe stage</button>
             </div>
-            <p class="circuit-help">Click a node to turn it clockwise. Use ← / → while a node is focused to turn either way.</p>
+            <p class="circuit-help">Route every source to its paired destination. Click a node to turn it; use ← / → while focused. Wrong turns raise instability; reset before overload.</p>
           </div>
         </div>
 
@@ -135,8 +142,11 @@
           <div class="menu-card compact-card">
             <p class="overlay-kicker">Sound & atmosphere</p>
             <h2>SETTINGS</h2>
-            <label class="volume-control" for="volumeSlider">Volume <output id="volumeValue">35%</output>
+            <label class="volume-control" for="volumeSlider">Sound effects <output id="volumeValue">35%</output>
               <input id="volumeSlider" type="range" min="0" max="100" value="35" />
+            </label>
+            <label class="volume-control" for="musicVolumeSlider">Ambient music <output id="musicVolumeValue">30%</output>
+              <input id="musicVolumeSlider" type="range" min="0" max="100" value="30" />
             </label>
             <button id="muteButton" type="button">Mute audio</button>
             <button id="settingsCloseButton" class="text-button" type="button">Return to menu</button>
@@ -202,6 +212,7 @@
         <span><kbd>1</kbd>/<kbd>2</kbd> Select ring</span>
         <span><kbd>Z</kbd>–<kbd>M</kbd> Choose pitch · Drag to fine-tune</span>
         <span><kbd>CLICK</kbd> Stars in order</span>
+        <span><kbd>WASD</kbd> / arrows Cross floor runs</span>
         <span><kbd>P</kbd> Pause</span>
         <span><kbd>R</kbd> Restart puzzle</span>
       </footer>

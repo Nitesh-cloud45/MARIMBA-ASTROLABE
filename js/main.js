@@ -76,11 +76,15 @@ const tutorialSteps = [
   },
   {
     title: "Celestial circuits",
-    text: "Levels 2–5 place a circuit between ring stages. Rotate connected nodes to conduct energy from the source to the destination; locked nodes cannot turn.",
+    text: "Levels 2–5 use deterministic branching circuits. Route every source to its paired destination; correct connections lower instability, while too many faulty turns trigger a local reset.",
   },
   {
     title: "Before the dawn",
-    text: "The chamber dawn timer spans the full level. Moving dampeners briefly block ring adjustments, so wait for a clear beat. Pause with P/Escape or retry with R.",
+    text: "Dampeners flash before their off-beat pulse. In the later chambers, cross each cracked floor tile within two seconds; a collapse returns you to the nearby checkpoint. Pause with P/Escape or retry with R.",
+  },
+  {
+    title: "Safe passage",
+    text: "During a floor run, move with WASD or the arrow keys from the bronze start mark to the cyan safe platform. Keep moving when cracks appear; a fall resets only that run, not the completed puzzle stages.",
   },
 ];
 
@@ -106,7 +110,7 @@ function renderLevelSelection() {
     button.className = `level-choice${unlocked ? " primary-button" : ""}`;
     button.disabled = !unlocked;
     button.setAttribute("aria-label", `${level.id}. ${level.name}${completed ? ", completed" : unlocked ? "" : ", locked"}`);
-    button.innerHTML = `<span>${numeral} · ${level.name}</span><span>${completed ? "COMPLETE ✓" : unlocked ? "PLAY" : "LOCKED"}</span>`;
+    button.innerHTML = `<span>${numeral} · ${level.name}<small>${level.difficulty}</small></span><span>${completed ? "COMPLETE ✓" : unlocked ? "PLAY" : "LOCKED"}</span>`;
     button.addEventListener("click", () => game.start(level.id));
     list.append(button);
   }
@@ -143,11 +147,16 @@ function renderCircuit(circuit, configuration, level) {
 
   const powered = circuit.getPoweredNodes();
   const poweredConnections = circuit.getPoweredConnections();
+  const flowDirections = circuit.getFlowDirections();
+  const sources = configuration.sources ?? [configuration.source];
+  const destinations = configuration.destinations ?? [configuration.destination];
   configuration.nodes.forEach((node, index) => {
     const button = document.createElement("button");
     const mask = circuit.getMask(index);
-    const isSource = index === configuration.source.node;
-    const isDestination = index === configuration.destination.node;
+    const nodeSources = sources.map((port, portIndex) => port.node === index ? portIndex + 1 : 0).filter(Boolean);
+    const nodeDestinations = destinations.map((port, portIndex) => port.node === index ? portIndex + 1 : 0).filter(Boolean);
+    const isSource = nodeSources.length > 0;
+    const isDestination = nodeDestinations.length > 0;
     button.type = "button";
     button.className = "circuit-node";
     button.classList.toggle("powered", powered.has(index));
@@ -163,6 +172,8 @@ function renderCircuit(circuit, configuration, level) {
       const direction = port === "up" ? 1 : port === "right" ? 2 : port === "down" ? 4 : 8;
       arm.classList.toggle("connected", (mask & direction) !== 0);
       arm.classList.toggle("powered", poweredConnections.has(`${index}:${direction}`));
+      const flow = flowDirections.get(`${index}:${direction}`);
+      if (flow) arm.classList.add(`flow-${flow}`);
       glyph.append(arm);
     }
     const hub = document.createElement("span");
@@ -172,7 +183,10 @@ function renderCircuit(circuit, configuration, level) {
     if (isSource || isDestination) {
       const label = document.createElement("span");
       label.className = "circuit-node-label";
-      label.textContent = isSource ? "SOURCE" : "TARGET";
+      label.textContent = [
+        ...nodeSources.map((port) => `IN ${port}`),
+        ...nodeDestinations.map((port) => `OUT ${port}`),
+      ].join(" · ");
       button.append(label);
     } else if (node.locked) {
       const label = document.createElement("span");
@@ -184,12 +198,23 @@ function renderCircuit(circuit, configuration, level) {
   });
 
   const status = document.getElementById("circuitStatus");
-  status.textContent = circuit.complete
+  const metrics = circuit.getMetrics();
+  status.textContent = circuit.lastAction === "overload"
+    ? "OVERLOAD · NETWORK RESET TO CHECKPOINT"
+    : circuit.complete
     ? "PATH COMPLETE · NEXT ASTROLABE STAGE UNLOCKED"
     : powered.size === 0
-      ? "SOURCE DISCONNECTED · ROTATE THE SOURCE NODE"
-      : `ENERGY REACHES ${powered.size} OF ${configuration.nodes.length} NODES`;
+      ? `SOURCES DISCONNECTED · ${metrics.faults} MISALIGNED CONNECTIONS`
+      : `${metrics.completeRoutes}/${circuit.routes.length} ROUTES · ${metrics.faults} MISALIGNED · ${powered.size}/${configuration.nodes.length} NODES`;
   status.classList.toggle("complete", circuit.complete);
+  status.classList.toggle("overload", circuit.lastAction === "overload");
+  const instability = document.getElementById("circuitInstabilityBar");
+  const instabilityValue = document.getElementById("circuitInstabilityValue");
+  const instabilityTrack = instability.parentElement;
+  instability.style.width = `${circuit.instability}%`;
+  instabilityValue.textContent = `${Math.round(circuit.instability)}%`;
+  instabilityTrack.setAttribute("aria-valuenow", String(Math.round(circuit.instability)));
+  instabilityTrack.parentElement.classList.toggle("critical", circuit.instability >= 70);
   document.getElementById("circuitContinueButton").disabled = !circuit.complete;
 }
 
@@ -302,12 +327,20 @@ document.getElementById("circuitBoard").addEventListener("keydown", (event) => {
 
 const volumeSlider = document.getElementById("volumeSlider");
 const volumeValue = document.getElementById("volumeValue");
+const musicVolumeSlider = document.getElementById("musicVolumeSlider");
+const musicVolumeValue = document.getElementById("musicVolumeValue");
 const muteButton = document.getElementById("muteButton");
 volumeSlider.addEventListener("input", () => {
   const volume = Number(volumeSlider.value) / 100;
   audio.setVolume(volume);
   volumeValue.value = `${volumeSlider.value}%`;
   volumeValue.textContent = `${volumeSlider.value}%`;
+});
+musicVolumeSlider.addEventListener("input", () => {
+  const volume = Number(musicVolumeSlider.value) / 100;
+  audio.setMusicVolume(volume);
+  musicVolumeValue.value = `${musicVolumeSlider.value}%`;
+  musicVolumeValue.textContent = `${musicVolumeSlider.value}%`;
 });
 muteButton.addEventListener("click", () => {
   const muted = audio.toggleMuted();
@@ -321,5 +354,5 @@ window.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && ["running", "circuit"].includes(game.state)) game.pause();
+  if (document.hidden && ["running", "circuit", "traverse"].includes(game.state)) game.pause();
 });

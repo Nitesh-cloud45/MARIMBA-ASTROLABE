@@ -232,6 +232,7 @@ export class Game {
       this.finalRingSeconds = null;
       this.setState("lost");
       this.updateHud();
+      this.audio.playDefeat();
       this.onOutcome("lost");
       return;
     }
