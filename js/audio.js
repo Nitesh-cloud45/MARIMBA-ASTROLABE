@@ -69,7 +69,7 @@ export class AudioManager {
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (this.master) {
-      this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.context.currentTime, 0.04);
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 1, this.context.currentTime, 0.04);
     }
   }
 

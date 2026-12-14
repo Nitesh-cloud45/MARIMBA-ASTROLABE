@@ -8,8 +8,73 @@
   --panel: rgba(8, 24, 43, 0.94);
 }
 
+@keyframes overlay-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hub-resonance {
+  from { box-shadow: 0 0 2px rgba(114, 214, 208, 0.35); }
+  to { box-shadow: 0 0 9px rgba(114, 214, 208, 0.95); }
+}
+
+@keyframes instability-pulse {
+  from { filter: brightness(0.9); }
+  to { filter: brightness(1.6); }
+}
+
+@keyframes flow-up-out {
+  from { bottom: 0; }
+  to { bottom: 11px; }
+}
+
+@keyframes flow-up-in {
+  from { top: 0; }
+  to { top: 11px; }
+}
+
+@keyframes flow-right-out {
+  from { left: 0; }
+  to { left: 11px; }
+}
+
+@keyframes flow-right-in {
+  from { right: 0; }
+  to { right: 11px; }
+}
+
+@keyframes flow-down-out {
+  from { top: 0; }
+  to { top: 11px; }
+}
+
+@keyframes flow-down-in {
+  from { bottom: 0; }
+  to { bottom: 11px; }
+}
+
+@keyframes flow-left-out {
+  from { right: 0; }
+  to { right: 11px; }
+}
+
+@keyframes flow-left-in {
+  from { left: 0; }
+  to { left: 11px; }
+}
+
 * {
   box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .hidden {
@@ -350,6 +415,7 @@ canvas {
   padding: 18px;
   background: rgba(3, 10, 22, 0.75);
   backdrop-filter: blur(7px);
+  animation: overlay-arrive 220ms ease-out both;
 }
 
 .screen-overlay.hidden {
@@ -447,6 +513,20 @@ canvas {
   opacity: 0.75;
 }
 
+.level-choice span:first-child small {
+  display: block;
+  margin-top: 3px;
+  color: #85d8d1;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 8px;
+  letter-spacing: 0.15em;
+}
+
+.level-choice span:last-child {
+  align-self: center;
+  white-space: nowrap;
+}
+
 .level-list {
   display: grid;
   gap: 7px;
@@ -491,6 +571,48 @@ canvas {
 
 .circuit-status.complete {
   color: #91e6cc !important;
+}
+
+.circuit-status.overload {
+  color: #ff9a82 !important;
+}
+
+.circuit-instability {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 10px;
+  align-items: center;
+  max-width: 430px;
+  margin: 8px auto 10px;
+  color: #9fbab8;
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  text-align: left;
+}
+
+.instability-track {
+  height: 5px;
+  overflow: hidden;
+  background: rgba(222, 198, 155, 0.18);
+}
+
+.instability-track i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #72d6d0, #eac074, #ed806c);
+  transition: width 180ms ease;
+}
+
+.circuit-instability strong {
+  grid-column: 2;
+  grid-row: 1;
+  color: #f0d99c;
+  font-size: 9px;
+}
+
+.circuit-instability.critical .instability-track i {
+  animation: instability-pulse 420ms ease-in-out infinite alternate;
 }
 
 .circuit-board {
@@ -560,6 +682,64 @@ canvas {
   box-shadow: 0 0 7px rgba(114, 214, 208, 0.8);
 }
 
+.circuit-port.powered::after {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f4fff0;
+  box-shadow: 0 0 6px #72d6d0;
+  content: "";
+}
+
+.port-up.powered.flow-out::after {
+  bottom: 0;
+  left: 0;
+  animation: flow-up-out 700ms linear infinite;
+}
+
+.port-up.powered.flow-in::after {
+  top: 0;
+  left: 0;
+  animation: flow-up-in 700ms linear infinite;
+}
+
+.port-right.powered.flow-out::after {
+  top: 0;
+  left: 0;
+  animation: flow-right-out 700ms linear infinite;
+}
+
+.port-right.powered.flow-in::after {
+  top: 0;
+  right: 0;
+  animation: flow-right-in 700ms linear infinite;
+}
+
+.port-down.powered.flow-out::after {
+  top: 0;
+  left: 0;
+  animation: flow-down-out 700ms linear infinite;
+}
+
+.port-down.powered.flow-in::after {
+  bottom: 0;
+  left: 0;
+  animation: flow-down-in 700ms linear infinite;
+}
+
+.port-left.powered.flow-out::after {
+  top: 0;
+  right: 0;
+  animation: flow-left-out 700ms linear infinite;
+}
+
+.port-left.powered.flow-in::after {
+  top: 0;
+  left: 0;
+  animation: flow-left-in 700ms linear infinite;
+}
+
 .port-up {
   top: 0;
   left: calc(50% - 2px);
@@ -598,6 +778,7 @@ canvas {
 .circuit-node.powered .circuit-hub {
   border-color: #d7fff1;
   background: #72d6d0;
+  animation: hub-resonance 850ms ease-in-out infinite alternate;
 }
 
 .circuit-node-label {

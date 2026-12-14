@@ -20,9 +20,9 @@ Open `http://localhost:8080`.
 | --- | --- | ---: | ---: | ---: | --- |
 | 1 · FIRST LIGHT | The Bronze Court | 1 | 210 s | 20 s | None |
 | 2 · RESONANCE CHAMBER | Resonance Chamber | 2 | 200 s | 16 s | 2 × 2, introductory branches |
-| 3 · BROKEN CONSTELLATION | Broken Constellation | 2 | 190 s | 13 s | 3 × 3, multiple branches |
-| 4 · THE DISSONANT VAULT | The Dissonant Vault | 2 | 180 s | 10 s | 3 × 3, branching routes and locked nodes |
-| 5 · BEFORE THE LAST DAWN | The Last Meridian | 3 | 170 s | 8 s | Two 4 × 3 branched circuits |
+| 3 · BROKEN CONSTELLATION | Broken Constellation | 2 | 190 s | 13 s | 3 × 3, paired sources and destinations |
+| 4 · THE DISSONANT VAULT | The Dissonant Vault | 2 | 180 s | 10 s | 3 × 3 branches, locked nodes, floor run |
+| 5 · BEFORE THE LAST DAWN | The Last Meridian | 3 | 170 s | 8 s | Two 4 × 3 multi-route circuits and floor runs |
 
 Only Level 1 is initially unlocked. Completing a chamber unlocks the next;
 completed levels remain replayable. Progress is stored in browser
@@ -38,16 +38,32 @@ completed levels remain replayable. Progress is stored in browser
    the sequence resets and the first ring must be aligned again.
 3. Keep both rings aligned and sight Sirius, Vega, and Deneb in order. Bearings
    are calculated from the current stage's ring offsets.
-4. After the first astrolabe stage in Levels 2–5, solve the circuit interlude:
-   rotate nodes until the source connects to the destination. Click a node to
-   rotate clockwise; focus it and use `←` / `→` to turn either way. Locked
-   nodes cannot rotate. Use Reset to restore the initial puzzle.
-5. Moving acoustic dampeners briefly block ring adjustments in Levels 2–5;
-   wait for a clear beat. Complete all stages before the main dawn countdown.
+4. In circuit interludes, connect every numbered source to its paired
+   destination. The live path is animated in the direction energy flows.
+   Correct connections stabilize the network; faulty turns raise the overload
+   meter. At maximum instability, only the current circuit returns to its
+   initial arrangement. Click nodes or focus them and press `←` / `→`; locked
+   nodes cannot turn. Reset is always available.
+5. Levels 2–5 have visible dampener warning beats. A mistimed interaction
+   briefly disrupts controls; wait for a clear beat and try again.
+6. Levels 4 and 5 add short floor runs between solved stages. Move left to
+   right with `WASD` or the arrow keys. A stepped tile cracks and collapses
+   after two seconds; falling restores the floor-run checkpoint without
+   discarding completed stages.
+7. Complete every stage before the main dawn countdown.
 
 `P` or `Escape` pauses, and `R` retries the current level with fresh timers.
-Ring adjustments use generated Web Audio mallet tones and a synthesized
-ambient bed.
+Settings provide separate generated sound-effect and ambient-music volumes,
+plus mute. Audio is synthesized with Web Audio; no commercial music or
+external assets are required.
+
+## GitHub Pages
+
+The game is a static site: `index.html`, `style.css`, and the relative `js/`
+module paths work from the repository root. Push the repository, then open
+**Settings → Pages**, choose **Deploy from a branch**, select `master` and
+`/(root)`, and save. GitHub Pages will publish the game at the repository's
+Pages URL; no build step or external asset hosting is needed.
 
 ## Project modules
 
@@ -55,8 +71,10 @@ ambient bed.
 - `js/levels.js`: five-level, stage, environment, timing, and circuit data
 - `js/astroblade.js`: stage-specific ring alignment and star-bearing validation
 - `js/circuit.js`: directional circuit rotation and source-to-target traversal
-- `js/game.js`: stage timing, dampeners, input, and campaign outcomes
-- `js/renderer.js`: canvas scenery, rings, stars, and moving dampeners
+- `js/hazards.js`: timed floor tiles and off-beat dampener timing
+- `js/player.js` / `js/collision.js`: floor-run movement and collision resolution
+- `js/game.js`: stage timing, hazards, input, checkpoints, and campaign outcomes
+- `js/renderer.js`: canvas scenery, precision rings, stars, dampeners, and effects
 - `js/input.js`: keyboard and pointer input
 - `js/audio.js`: generated ambient and feedback audio
 - `js/hud.js`: campaign, alignment, bearing, and countdown status
@@ -64,10 +82,8 @@ ambient bed.
 
 ## Verification
 
-Browser verification covered the playable Level 1 sequence and campaign
-unlocking, each level's stage and bearing configuration, circuit connectivity
-and unsolved initial states, two-stage alignment timing and expiry reset,
-campaign completion logic, locked-level rejection, dampener input blocking,
-and retry/reset paths. Every configured circuit has a valid source-to-target
-solution. The app launches through the local HTTP server without module or
-browser-console errors.
+The project has no build dependencies. Run it locally with the command above.
+`tests/mechanics.test.js` exports `runMechanicsAudit()` for browser-based
+checks of circuit solvability, overload recovery, tile timing, and dampener
+rhythm. The game itself uses only relative URLs and is compatible with a
+root-based GitHub Pages deployment.
