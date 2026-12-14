@@ -43,6 +43,8 @@ export class Game {
     this.onPitchChange = () => {};
     this.onLevelComplete = () => {};
     this.onCircuitChange = () => {};
+    this.onDampenerBeatChange = () => {};
+    this.lastDampenerStatus = "DAMPENERS · NONE";
     this.loop = this.loop.bind(this);
     this.updateHud();
     this.renderer.draw(this.astroblade, 0, this.level, this);
@@ -52,6 +54,7 @@ export class Game {
     this.dampenerField = this.level.dampeners
       ? new AcousticDampenerField(this.level.dampeners)
       : null;
+    this.lastDampenerStatus = this.dampenerField?.getBeatState() ?? "DAMPENERS · NONE";
     this.floor = null;
     this.player.reset(this.level.floorRoute?.spawn ?? { x: 54, y: 676 });
     this.disruptionSeconds = 0;
@@ -227,6 +230,11 @@ export class Game {
     this.disruptionSeconds = Math.max(0, this.disruptionSeconds - deltaTime);
     this.disruptionCooldown = Math.max(0, this.disruptionCooldown - deltaTime);
     this.dampenerField?.update(deltaTime);
+    const dampenerStatus = this.dampenerField?.getBeatState() ?? "DAMPENERS · NONE";
+    if (dampenerStatus !== this.lastDampenerStatus) {
+      this.lastDampenerStatus = dampenerStatus;
+      this.onDampenerBeatChange(dampenerStatus);
+    }
     this.dawnSeconds = Math.max(0, this.dawnSeconds - deltaTime);
     if (this.dawnSeconds <= 0) {
       this.finalRingSeconds = null;

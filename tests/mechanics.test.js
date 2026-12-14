@@ -1,5 +1,6 @@
 import { AcousticDampenerField, CrumblingFloor } from "../js/hazards.js";
 import { CelestialCircuit } from "../js/circuit.js";
+import { Game } from "../js/game.js";
 import { LEVELS } from "../js/levels.js";
 
 function assert(condition, message) {
@@ -12,9 +13,13 @@ export function runMechanicsAudit() {
     for (const [index, configuration] of level.circuits.entries()) {
       const circuit = new CelestialCircuit(configuration);
       assert(!circuit.complete, `Level ${level.id} circuit ${index + 1} starts solved.`);
+      if (level.id >= 3) {
+        assert(configuration.sources.length > 1 && configuration.destinations.length > 1,
+          `Level ${level.id} must require multiple sources and destinations.`);
+      }
       for (let node = 0; node < configuration.nodes.length; node += 1) {
         if (configuration.nodes[node].locked) continue;
-        while (circuit.rotations[node] !== 0) {
+        while (!circuit.complete && circuit.rotations[node] !== 0) {
           circuit.rotate(node, 1);
           assert(circuit.lastAction !== "overload", `Level ${level.id} overloads on a direct solution.`);
         }
@@ -53,6 +58,55 @@ export function runMechanicsAudit() {
   assert(field.getMarkers()[0].angle !== initialAngle, "Dampener markers must follow their configured movement pattern.");
   assert(field.getBeatState() !== "DAMPENER · CLEAR", "The active/warning beat must be visible to the player.");
   checks.push("Dampener beat and movement");
+
+  const noInput = {
+    consume: () => false,
+    consumePointerPress: () => false,
+    isDown: () => false,
+    endFrame() {},
+    mouse: { down: false, x: 0, y: 0 },
+  };
+  const noAudio = new Proxy({}, { get: () => () => {} });
+  const createGame = (level) => {
+    const game = new Game(noInput, { draw() {}, emitBurst() {} }, noAudio, { update() {} });
+    game.level = level;
+    game.levelNumber = level.id;
+    game.unlockedLevel = LEVELS.length;
+    game.initializeLevelHazards();
+    game.beginStage(0, false);
+    game.setState("running");
+    return game;
+  };
+
+  for (const level of LEVELS) {
+    const game = createGame(level);
+    while (game.state !== "won" && game.state !== "campaignWon") {
+      game.completeStage();
+      if (game.state === "circuit") {
+        game.circuit.rotations.fill(0);
+        game.circuit.complete = game.circuit.isComplete();
+        assert(game.continueCircuit(), `Level ${level.id} circuit should unlock its next stage.`);
+      }
+      if (game.state === "traverse") {
+        game.player.x = level.floorRoute.exitX;
+        game.updateTraversal(0.016);
+      }
+    }
+    assert(game.state === (level.id === LEVELS.length ? "campaignWon" : "won"),
+      `Level ${level.id} campaign progression did not reach its correct ending.`);
+    checks.push(`Level ${level.id} stage progression`);
+  }
+
+  const checkpointGame = createGame(LEVELS[3]);
+  checkpointGame.beginFloorTraversal();
+  const checkpointTile = checkpointGame.floor.tiles[0];
+  checkpointGame.player.x = checkpointTile.x + checkpointTile.width / 2;
+  checkpointGame.updateTraversal(0.016);
+  checkpointGame.updateTraversal(2.01);
+  assert(checkpointGame.player.x === LEVELS[3].floorRoute.spawn.x
+    && checkpointGame.floor.tiles.every((floorTile) => floorTile.state === "stable"),
+  "A floor fall must restore the local checkpoint and reset only the floor run.");
+  checks.push("Local floor checkpoint recovery");
 
   return { passed: checks.length, checks };
 }

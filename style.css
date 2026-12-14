@@ -577,6 +577,17 @@ canvas {
   color: #ff9a82 !important;
 }
 
+.circuit-beat {
+  min-height: 14px;
+  color: #9bd9d0 !important;
+  font-size: 9px !important;
+  letter-spacing: 0.12em;
+}
+
+.circuit-beat.active {
+  color: #ff9a82 !important;
+}
+
 .circuit-instability {
   display: grid;
   grid-template-columns: 1fr auto;

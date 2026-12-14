@@ -144,6 +144,8 @@ function renderCircuit(circuit, configuration, level) {
   board.style.setProperty("--circuit-columns", configuration.columns);
   document.getElementById("circuitKicker").textContent = `LEVEL ${level.id} · CIRCUIT ${game.stageIndex + 1}`;
   document.getElementById("circuitTitle").textContent = `${level.name} · RESTORE THE PATH`;
+  document.getElementById("circuitBeatStatus").textContent =
+    game.dampenerField?.getBeatState() ?? "DAMPENERS · NONE";
 
   const powered = circuit.getPoweredNodes();
   const poweredConnections = circuit.getPoweredConnections();
@@ -244,6 +246,11 @@ game.onLevelComplete = (levelId, unlockedLevel, completedLevels) => {
   continueButton.classList.toggle("hidden", levelId === LEVELS.length);
 };
 game.onCircuitChange = renderCircuit;
+game.onDampenerBeatChange = (status) => {
+  const beat = document.getElementById("circuitBeatStatus");
+  beat.textContent = status;
+  beat.classList.toggle("active", status === "OFF-BEAT · WAIT");
+};
 game.onOutcome = (outcome) => {
   if (outcome === "lost") {
     document.getElementById("failureCopy").textContent =
