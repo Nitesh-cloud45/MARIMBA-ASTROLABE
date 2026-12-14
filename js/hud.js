@@ -3,8 +3,13 @@ import { CONFIG } from "./config.js";
 export class HUD {
   constructor() {
     this.level = document.querySelector("#levelValue");
+    this.stage = document.querySelector("#stageValue");
     this.dawn = document.querySelector("#dawnValue");
+    this.finalRing = document.querySelector("#finalRingValue");
+    this.finalRingBlock = document.querySelector("#finalRingBlock");
     this.objective = document.querySelector("#objectiveValue");
+    this.stageMessage = document.querySelector("#stageMessage");
+    this.dampener = document.querySelector("#dampenerValue");
     this.status = document.querySelector("#statusValue");
     this.alignment = document.querySelector("#alignmentValue");
     this.alignmentProgress = document.querySelector("#alignmentProgress");
@@ -14,13 +19,30 @@ export class HUD {
     this.pitch = document.querySelector("#pitchValue");
   }
 
-  update({ levelNumber, dawnSeconds, objective, status, astroblade }) {
-    this.level.textContent = `${levelNumber} / 1`;
+  update({
+    levelNumber,
+    levelCount,
+    stageNumber,
+    stageCount,
+    dawnSeconds,
+    finalRingSeconds,
+    stageMessage,
+    dampened,
+    objective,
+    status,
+    astroblade,
+  }) {
+    this.level.textContent = `${levelNumber} / ${levelCount}`;
+    this.stage.textContent = `${stageNumber} / ${stageCount}`;
     const minutes = Math.max(0, Math.floor(dawnSeconds / 60));
     const seconds = Math.max(0, Math.floor(dawnSeconds % 60));
-    this.dawn.textContent = dawnSeconds === null
-      ? "--:--"
-      : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    this.dawn.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    this.finalRingBlock.classList.toggle("hidden", finalRingSeconds === null);
+    this.finalRing.textContent = finalRingSeconds === null ? "--" : `${Math.ceil(finalRingSeconds)}s`;
+    this.finalRingBlock.classList.toggle("urgent", finalRingSeconds !== null && finalRingSeconds <= 5);
+    this.stageMessage.textContent = stageMessage;
+    this.dampener.textContent = dampened ? "DAMPENER · WAIT" : "DAMPENER · CLEAR";
+    this.dampener.classList.toggle("active", dampened);
     this.objective.textContent = objective;
     this.status.textContent = status;
     if (astroblade) {

@@ -1,5 +1,7 @@
 import { CONFIG } from "./config.js";
 import { Astroblade, normalizeAngle } from "./astroblade.js";
+import { CelestialCircuit } from "./circuit.js";
+import { getLevel, isLevelPlayable, LEVELS } from "./levels.js";
 
 export class Game {
   constructor(input, renderer, audio, hud) {
@@ -7,9 +9,21 @@ export class Game {
     this.renderer = renderer;
     this.audio = audio;
     this.hud = hud;
-    this.astroblade = new Astroblade();
+    this.level = LEVELS[0];
+    this.levelNumber = this.level.id;
+    this.stageIndex = 0;
+    this.stage = this.level.stages[0];
+    this.astroblade = new Astroblade(this.stage);
+    this.circuit = null;
     this.state = "home";
-    this.dawnSeconds = CONFIG.DAWN_SECONDS;
+    this.resumeState = "running";
+    this.unlockedLevel = 1;
+    this.completedLevels = new Set();
+    this.dawnSeconds = this.level.dawnSeconds;
+    this.finalRingSeconds = null;
+    this.alignmentPhase = 1;
+    this.stageMessage = "";
+    this.elapsed = 0;
     this.lastTime = 0;
     this.animationFrame = 0;
     this.activeDrag = false;
@@ -20,15 +34,16 @@ export class Game {
     this.onRestart = () => {};
     this.onOutcome = () => {};
     this.onPitchChange = () => {};
+    this.onLevelComplete = () => {};
+    this.onCircuitChange = () => {};
     this.loop = this.loop.bind(this);
-    this.hud.update({
-      levelNumber: CONFIG.LEVEL,
-      dawnSeconds: this.dawnSeconds,
-      objective: CONFIG.OBJECTIVE,
-      status: "OUTER RING",
-      astroblade: this.astroblade,
-    });
-    this.renderer.draw(this.astroblade);
+    this.updateHud();
+    this.renderer.draw(this.astroblade, 0, this.level, this);
+  }
+
+  setCampaignProgress({ unlockedLevel = 1, completedLevels = [] } = {}) {
+    this.unlockedLevel = Math.max(1, Math.min(LEVELS.length, Math.floor(unlockedLevel)));
+    this.completedLevels = new Set(completedLevels.filter((id) => isLevelPlayable(id)));
   }
 
   startLoop() {
@@ -37,32 +52,56 @@ export class Game {
     this.animationFrame = requestAnimationFrame(this.loop);
   }
 
-  start() {
+  start(levelNumber = this.unlockedLevel) {
+    if (!isLevelPlayable(levelNumber) || levelNumber > this.unlockedLevel) return false;
     this.audio.initialize();
-    this.dawnSeconds = CONFIG.DAWN_SECONDS;
-    this.astroblade.reset();
-    this.wasAligned = { outer: false, inner: false };
-    this.onPitchChange(this.astroblade.selectedPitch);
+    this.levelNumber = levelNumber;
+    this.level = getLevel(levelNumber);
+    this.dawnSeconds = this.level.dawnSeconds;
+    this.elapsed = 0;
+    this.circuit = null;
+    this.beginStage(0, false);
     this.setState("running");
+    this.onPitchChange(this.astroblade.selectedPitch);
     this.updateHud();
     this.startLoop();
+    return true;
+  }
+
+  beginStage(stageIndex, changeState = true) {
+    this.stageIndex = stageIndex;
+    this.stage = this.level.stages[stageIndex];
+    this.astroblade.reset(this.stage);
+    this.alignmentPhase = 1;
+    this.finalRingSeconds = null;
+    this.stageMessage = `STAGE ${stageIndex + 1} · ALIGN THE ${this.stage.firstRing.toUpperCase()} RING FIRST`;
+    this.wasAligned = { outer: false, inner: false };
+    this.activeDrag = false;
+    this.circuit = null;
+    if (changeState) this.setState("running");
+    this.onPitchChange(this.astroblade.selectedPitch);
+    this.updateHud();
   }
 
   resume() {
     if (this.state !== "paused") return;
     this.audio.initialize();
     this.lastTime = performance.now();
-    this.setState("running");
+    this.setState(this.resumeState);
   }
 
   pause() {
-    if (this.state === "running") this.setState("paused");
-    else if (this.state === "paused") this.resume();
+    if (this.state === "running" || this.state === "circuit") {
+      this.resumeState = this.state;
+      this.setState("paused");
+    } else if (this.state === "paused") {
+      this.resume();
+    }
   }
 
   openTutorial() {
     this.audio.initialize();
-    this.astroblade.reset();
+    this.astroblade.reset(this.level.stages[0]);
     this.onPitchChange(this.astroblade.selectedPitch);
     this.setState("tutorial");
     this.startLoop();
@@ -75,11 +114,10 @@ export class Game {
 
   restart() {
     this.audio.initialize();
-    this.dawnSeconds = CONFIG.DAWN_SECONDS;
-    this.astroblade.reset();
-    this.wasAligned = { outer: false, inner: false };
-    this.activeDrag = false;
-    this.onPitchChange(this.astroblade.selectedPitch);
+    this.dawnSeconds = this.level.dawnSeconds;
+    this.elapsed = 0;
+    this.circuit = null;
+    this.beginStage(0, false);
     this.setState("running");
     this.updateHud();
     this.onRestart();
@@ -104,15 +142,13 @@ export class Game {
   tutorialBearingDemo() {
     this.astroblade.rings.outer.angle = this.astroblade.rings.outer.target;
     this.astroblade.rings.inner.angle = this.astroblade.rings.inner.target;
-    this.astroblade.bearingIndex = 3;
+    this.astroblade.bearingIndex = this.stage.stars.length;
     this.audio.playVictory();
     this.updateHud();
   }
 
   setPitch(index) {
-    if (!Number.isInteger(index) || index < 0 || index >= CONFIG.MALLET_PITCHES.length) {
-      return false;
-    }
+    if (!Number.isInteger(index) || index < 0 || index >= CONFIG.MALLET_PITCHES.length) return false;
     if (this.astroblade.selectedPitch === index) return true;
     this.astroblade.selectedPitch = index;
     this.audio.playMallet(index);
@@ -123,6 +159,13 @@ export class Game {
 
   rotateSelected(direction) {
     if (this.state !== "running" || (direction !== -1 && direction !== 1)) return false;
+    const ringName = this.astroblade.selectedRing;
+    if (this.isRingDampened(ringName)) {
+      this.stageMessage = "ACOUSTIC DAMPENER ACTIVE · WAIT FOR THE CLEAR BEAT";
+      this.audio.playError();
+      this.updateHud();
+      return false;
+    }
     this.astroblade.rotateSelectedByPitch(direction);
     this.audio.playMallet(this.astroblade.selectedPitch);
     this.astroblade.revalidateBearings();
@@ -141,31 +184,40 @@ export class Game {
     this.lastTime = timestamp;
 
     if (this.input.consume("KeyP") || this.input.consume("Escape")) {
-      if (this.state === "running" || this.state === "paused") this.pause();
+      if (["running", "paused", "circuit"].includes(this.state)) this.pause();
     }
 
     const shouldRestart = this.input.consume("KeyR");
-    if (shouldRestart && ["running", "paused", "tutorial", "won", "lost"].includes(this.state)) {
+    if (shouldRestart && ["running", "paused", "tutorial", "circuit", "won", "lost", "campaignWon"].includes(this.state)) {
       this.restart();
-    } else if (this.state === "running") {
+    } else if (this.state === "running" || this.state === "circuit") {
       this.update(deltaTime, timestamp);
     } else {
       this.input.consumePointerPress();
       this.activeDrag = false;
     }
 
-    this.renderer.draw(this.astroblade, deltaTime);
+    this.renderer.draw(this.astroblade, deltaTime, this.level, this);
     this.input.endFrame();
     this.animationFrame = requestAnimationFrame(this.loop);
   }
 
   update(deltaTime, timestamp) {
+    if (this.state !== "running" && this.state !== "circuit") return;
+    this.elapsed += deltaTime;
     this.dawnSeconds = Math.max(0, this.dawnSeconds - deltaTime);
-    this.processKeyboard(timestamp);
-    this.processPointer(timestamp);
-    this.astroblade.revalidateBearings();
-    this.checkAlignment();
-    this.updateHud();
+
+    if (this.state === "running") {
+      if (this.alignmentPhase === 2) this.finalRingSeconds = Math.max(0, this.finalRingSeconds - deltaTime);
+      this.processKeyboard(timestamp);
+      this.processPointer(timestamp);
+      this.astroblade.revalidateBearings();
+      this.checkAlignment();
+      if (this.state !== "running") return;
+      if (this.alignmentPhase === 2 && this.finalRingSeconds <= 0) {
+        this.resetAlignmentSequence("FINAL RING WINDOW EXPIRED · ALIGN THE FIRST RING AGAIN");
+      }
+    }
 
     if (this.dawnSeconds <= 0) {
       this.setState("lost");
@@ -174,22 +226,12 @@ export class Game {
       return;
     }
 
-    if (this.astroblade.getAllRingsAligned() && this.astroblade.bearingIndex === 3) {
-      this.setState("won");
-      this.astroblade.winPulse = 1.8;
-      this.updateHud();
-      this.audio.playVictory();
-      this.onOutcome("won");
-    }
+    this.updateHud();
   }
 
   processKeyboard(timestamp) {
-    if (this.input.consume("Digit1") || this.input.consume("Numpad1")) {
-      this.astroblade.selectRing("outer");
-    }
-    if (this.input.consume("Digit2") || this.input.consume("Numpad2")) {
-      this.astroblade.selectRing("inner");
-    }
+    if (this.input.consume("Digit1") || this.input.consume("Numpad1")) this.astroblade.selectRing("outer");
+    if (this.input.consume("Digit2") || this.input.consume("Numpad2")) this.astroblade.selectRing("inner");
 
     CONFIG.MALLET_PITCHES.forEach((pitch, index) => {
       if (this.input.consume(pitch.key)) this.setPitch(index);
@@ -197,9 +239,7 @@ export class Game {
 
     const counterclockwise = this.input.consume("KeyA") || this.input.consume("ArrowLeft");
     const clockwise = this.input.consume("KeyD") || this.input.consume("ArrowRight");
-    if (counterclockwise !== clockwise) {
-      this.rotateSelected(counterclockwise ? -1 : 1);
-    }
+    if (counterclockwise !== clockwise) this.rotateSelected(counterclockwise ? -1 : 1);
   }
 
   processPointer(timestamp) {
@@ -215,6 +255,7 @@ export class Game {
         const result = this.astroblade.clickBearing(star.index);
         if (result.accepted) this.audio.playAlignment();
         else this.audio.playError();
+        if (result.accepted && result.complete) this.completeStage();
         return;
       }
 
@@ -240,9 +281,13 @@ export class Game {
     const delta = normalizeAngle(angle - this.dragAngle);
     if (Math.abs(delta) > 0.0005) {
       const ring = this.astroblade.selectedRing;
-      this.astroblade.rotate(ring, delta);
-      this.dragAngle = angle;
-      this.playAdjustmentNote(timestamp);
+      if (!this.isRingDampened(ring)) {
+        this.astroblade.rotate(ring, delta);
+        this.dragAngle = angle;
+        this.playAdjustmentNote(timestamp);
+      } else {
+        this.stageMessage = "ACOUSTIC DAMPENER ACTIVE · WAIT FOR THE CLEAR BEAT";
+      }
     }
   }
 
@@ -253,11 +298,121 @@ export class Game {
   }
 
   checkAlignment() {
+    const firstRing = this.stage.firstRing;
+    const finalRing = firstRing === "outer" ? "inner" : "outer";
+    const firstAligned = this.astroblade.ringAligned(firstRing);
+    const finalAligned = this.astroblade.ringAligned(finalRing);
+
+    if (this.alignmentPhase === 1 && firstAligned) {
+      this.alignmentPhase = 2;
+      this.finalRingSeconds = this.level.finalRingSeconds;
+      this.stageMessage = `FIRST RING ALIGNED · FINAL RING: ${this.level.finalRingSeconds} SECONDS`;
+      this.audio.playAlignment();
+    } else if (this.alignmentPhase === 2) {
+      if (!firstAligned) {
+        this.resetAlignmentSequence("FIRST RING DRIFTED · REPEAT THE ALIGNMENT SEQUENCE");
+      } else if (finalAligned) {
+        this.alignmentPhase = 3;
+        this.finalRingSeconds = null;
+        this.stageMessage = "BOTH RINGS ALIGNED · SIGHT THE STARS IN ORDER";
+        this.audio.playAlignment();
+      }
+    } else if (this.alignmentPhase === 3) {
+      if (!firstAligned) {
+        this.resetAlignmentSequence("FIRST RING DRIFTED · REPEAT THE ALIGNMENT SEQUENCE");
+      } else if (!finalAligned) {
+        this.alignmentPhase = 2;
+        this.finalRingSeconds = this.level.finalRingSeconds;
+        this.astroblade.bearingIndex = 0;
+        this.stageMessage = `FINAL RING MOVED · REALIGN WITHIN ${this.level.finalRingSeconds} SECONDS`;
+      }
+    }
+
     for (const ring of ["outer", "inner"]) {
       const aligned = this.astroblade.ringAligned(ring);
       if (aligned && !this.wasAligned[ring]) this.audio.playAlignment();
       this.wasAligned[ring] = aligned;
     }
+  }
+
+  resetAlignmentSequence(message) {
+    const firstRing = this.stage.firstRing;
+    const start = this.stage.rings[firstRing].start;
+    this.astroblade.rings[firstRing].angle = start;
+    this.astroblade.bearingIndex = 0;
+    this.astroblade.bearingError = "";
+    this.alignmentPhase = 1;
+    this.finalRingSeconds = null;
+    this.stageMessage = message;
+    this.wasAligned[firstRing] = false;
+    this.audio.playError();
+  }
+
+  getDampenerAngles() {
+    if (!this.level.dampeners) return [];
+    return Array.from({ length: this.level.dampeners.count }, (_, index) =>
+      normalizeAngle(this.elapsed * this.level.dampeners.speed + index * this.level.dampeners.phase));
+  }
+
+  isRingDampened(ringName) {
+    const ring = this.astroblade.rings[ringName];
+    return this.getDampenerAngles().some((angle) => Math.abs(normalizeAngle(angle - ring.angle)) < 0.13);
+  }
+
+  completeStage() {
+    this.astroblade.winPulse = 1.8;
+    this.audio.playVictory();
+    if (this.stageIndex + 1 >= this.level.stages.length) {
+      this.completeLevel();
+      return;
+    }
+
+    const circuitConfig = this.level.circuits[this.stageIndex];
+    if (circuitConfig) {
+      this.circuit = new CelestialCircuit(circuitConfig);
+      this.stageMessage = "STAR PATH COMPLETE · RESTORE THE CELESTIAL CIRCUIT";
+      this.setState("circuit");
+      this.onCircuitChange(this.circuit, circuitConfig, this.level);
+      this.updateHud();
+      return;
+    }
+    this.beginStage(this.stageIndex + 1);
+  }
+
+  rotateCircuitNode(index, direction = 1) {
+    if (this.state !== "circuit" || !this.circuit) return false;
+    const rotated = this.circuit.rotate(index, direction);
+    if (rotated) {
+      this.audio.playMallet((this.circuit.rotations[index] + 2) % CONFIG.MALLET_PITCHES.length);
+      this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
+    }
+    return rotated;
+  }
+
+  resetCircuit() {
+    if (this.state !== "circuit" || !this.circuit) return false;
+    this.circuit.reset();
+    this.onCircuitChange(this.circuit, this.level.circuits[this.stageIndex], this.level);
+    return true;
+  }
+
+  continueCircuit() {
+    if (this.state !== "circuit" || !this.circuit || !this.circuit.complete) return false;
+    this.audio.playAlignment();
+    this.beginStage(this.stageIndex + 1);
+    return true;
+  }
+
+  completeLevel() {
+    const levelId = this.level.id;
+    this.completedLevels.add(levelId);
+    this.unlockedLevel = Math.max(this.unlockedLevel, Math.min(LEVELS.length, levelId + 1));
+    const finalCampaignLevel = levelId === LEVELS.length;
+    this.setState(finalCampaignLevel ? "campaignWon" : "won");
+    this.updateHud();
+    this.audio.playVictory();
+    this.onLevelComplete(levelId, this.unlockedLevel, Array.from(this.completedLevels));
+    this.onOutcome(finalCampaignLevel ? "campaignWon" : "won");
   }
 
   updateHud() {
@@ -266,14 +421,25 @@ export class Game {
     const bearing = Math.round(((angle * 180 / Math.PI) + 360) % 360) % 360;
     let status = `${selected.toUpperCase()} · ${String(bearing).padStart(3, "0")}°`;
     if (this.astroblade.ringAligned(selected)) status = `${selected.toUpperCase()} · ALIGNED`;
-    if (this.astroblade.bearingIndex === 3) status = "STAR BEARINGS TRIANGULATED";
-    if (this.state === "won") status = "PUZZLE COMPLETE";
+    if (this.alignmentPhase === 2) status = "FINAL RING · COUNTDOWN ACTIVE";
+    if (this.alignmentPhase === 3) status = `STAR ${Math.min(this.astroblade.bearingIndex + 1, this.stage.stars.length)} / ${this.stage.stars.length}`;
+    if (this.state === "circuit") status = "CELESTIAL CIRCUIT";
+    if (this.state === "won") status = "LEVEL COMPLETE";
+    if (this.state === "campaignWon") status = "CAMPAIGN COMPLETE";
     if (this.state === "lost") status = "DAWN · RETRY AVAILABLE";
 
     this.hud.update({
-      levelNumber: CONFIG.LEVEL,
+      levelNumber: this.level.id,
+      levelCount: LEVELS.length,
+      levelName: this.level.name,
+      stageNumber: this.stageIndex + 1,
+      stageCount: this.level.stages.length,
       dawnSeconds: this.dawnSeconds,
-      objective: CONFIG.OBJECTIVE,
+      finalRingSeconds: this.finalRingSeconds,
+      alignmentPhase: this.alignmentPhase,
+      stageMessage: this.stageMessage,
+      dampened: this.isRingDampened(selected),
+      objective: this.level.objective,
       status,
       astroblade: this.astroblade,
     });
