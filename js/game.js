@@ -176,7 +176,7 @@ export class Game {
     if (this.disruptionSeconds > 0) return false;
     const ringName = this.astroblade.selectedRing;
     if (this.isRingDampened(ringName)) {
-      this.triggerDampenerDisruption("ring");
+      this.triggerDampenerDisruption();
       return false;
     }
     this.astroblade.rotateSelectedByPitch(direction);
@@ -316,7 +316,7 @@ export class Game {
         this.playAdjustmentNote(timestamp);
       } else {
         this.dragAngle = angle;
-        this.triggerDampenerDisruption("ring");
+        this.triggerDampenerDisruption();
       }
     }
   }
