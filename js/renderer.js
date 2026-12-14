@@ -429,23 +429,16 @@ export class Renderer {
       x: point.x - astroblade.center.x,
       y: point.y - astroblade.center.y,
     }));
-    if (completed >= 1) {
+    if (completed > 0) {
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(localPoints[0].x, localPoints[0].y);
-      ctx.stroke();
-    }
-    if (completed >= 2) {
-      ctx.beginPath();
-      ctx.moveTo(localPoints[0].x, localPoints[0].y);
-      ctx.lineTo(localPoints[1].x, localPoints[1].y);
-      ctx.stroke();
-    }
-    if (completed >= 3) {
-      ctx.beginPath();
-      ctx.moveTo(localPoints[1].x, localPoints[1].y);
-      ctx.lineTo(localPoints[2].x, localPoints[2].y);
-      ctx.lineTo(localPoints[0].x, localPoints[0].y);
+      for (let index = 1; index < Math.min(completed, localPoints.length); index += 1) {
+        ctx.lineTo(localPoints[index].x, localPoints[index].y);
+      }
+      if (completed === localPoints.length && localPoints.length > 2) {
+        ctx.closePath();
+      }
       ctx.stroke();
     }
     ctx.setLineDash([]);
