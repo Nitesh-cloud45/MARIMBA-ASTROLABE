@@ -29,7 +29,7 @@ export class Game {
       status: "OUTER RING",
       astroblade: this.astroblade,
     });
-    this.render();
+    this.renderer.draw(this.astroblade);
   }
 
   startLoop() {
@@ -119,7 +119,7 @@ export class Game {
     }
 
     const shouldRestart = this.input.consume("KeyR");
-    if (shouldRestart && ["running", "won", "lost"].includes(this.state)) {
+    if (shouldRestart && ["running", "paused", "tutorial", "won", "lost"].includes(this.state)) {
       this.restart();
     } else if (this.state === "running") {
       this.update(deltaTime, timestamp);

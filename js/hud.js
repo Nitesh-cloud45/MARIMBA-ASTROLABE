@@ -6,6 +6,7 @@ export class HUD {
     this.status = document.querySelector("#statusValue");
     this.alignment = document.querySelector("#alignmentValue");
     this.alignmentProgress = document.querySelector("#alignmentProgress");
+    this.targets = document.querySelector("#targetValue");
     this.bearings = document.querySelector("#bearingValue");
   }
 
@@ -23,6 +24,10 @@ export class HUD {
       const inner = astroblade.getAlignmentProgress("inner");
       this.alignment.textContent = `Outer ${outer}% · Inner ${inner}%`;
       this.alignmentProgress.style.width = `${Math.round((outer + inner) / 2)}%`;
+      const outerTarget = Math.round(((astroblade.rings.outer.target * 180 / Math.PI) + 360) % 360);
+      const innerTarget = Math.round(((astroblade.rings.inner.target * 180 / Math.PI) + 360) % 360);
+      this.targets.textContent =
+        `Outer ${String(outerTarget).padStart(3, "0")}° · Inner ${String(innerTarget).padStart(3, "0")}°`;
       this.bearings.textContent = astroblade.bearingError
         || (astroblade.bearingIndex === 3 ? "TRIANGULATED" : `Next: ${["Sirius", "Vega", "Deneb"][astroblade.bearingIndex]}`);
     }

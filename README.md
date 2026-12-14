@@ -1,44 +1,39 @@
 # Marimba Astrolabe
 
-A responsive HTML5 Canvas puzzle-game foundation for an ancient percussion
-observatory. Batch 1 provides the responsive shell, amphitheater renderer,
-controllable player, mouse aim foundation, HUD, pause state, restart state,
-collision boundaries, and stable animation loop.
+A 2D HTML5 Canvas celestial alignment puzzle set in an ancient percussion
+amphitheater. The current correction pass makes the Bronze Court a playable
+astrolabe puzzle; Level II and later-batch mechanics remain reserved.
 
 ## Run locally
 
-Serve the project folder over HTTP because the game uses JavaScript modules:
+From the project directory:
 
 ```powershell
-python -m http.server 4173
+python -m http.server 8080
 ```
 
-Then open `http://localhost:4173`.
+Open `http://localhost:8080`.
 
-## Controls
+## Solve the Bronze Court
 
-- Move: `WASD` or arrow keys
-- Aim: mouse
-- Pause/resume: `P` or `Escape`
-- Restart: `R`
+1. Select the outer ring with `1` and the inner ring with `2`.
+2. Rotate with `A`/`D` or the left/right arrows. You can also drag either ring.
+3. Match each moving index needle to its fixed cyan target diamond.
+4. Once both rings are aligned, click the star bearings in order: Sirius, Vega,
+   then Deneb.
+5. Complete both tasks before the 2:30 dawn countdown expires.
 
-## Batch 1 scope
+`P` or `Escape` pauses. `R` instantly restarts the puzzle. The Settings menu
+provides master volume and mute controls. Ring adjustments use original
+procedurally generated Web Audio mallet tones and a synthesized ambient bed.
 
-- Responsive 16:9 canvas
-- Ancient celestial observatory environment
-- Level 1 playable foundation
-- Keyboard and mouse input
-- Player/environment collision
-- HUD and countdown
-- Pause and restart foundations
+## Project modules
 
-Level 2 is reserved for later batches and is not yet active.
-
-## Batch 1 verification
-
-- Canvas renders at the configured 1280 x 720 logical resolution
-- The page launches successfully over a local HTTP server
-- Keyboard movement updates the player status
-- Mouse position is mapped into canvas coordinates
-- `P` / `Escape` opens and closes the pause overlay
-- `R` resets the active level foundation
+- `js/config.js`: shared dimensions and puzzle parameters
+- `js/astroblade.js`: ring state, alignment, and star-bearing sequence
+- `js/renderer.js`: canvas scenery and astrolabe illustration
+- `js/game.js`: input-driven puzzle state and countdown outcomes
+- `js/input.js`: keyboard and pointer input
+- `js/audio.js`: generated ambient and feedback audio
+- `js/hud.js`: alignment, targets, timer, and status
+- `js/main.js`: menus, tutorial, settings, and screen transitions

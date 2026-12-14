@@ -25,20 +25,28 @@
         </canvas>
 
         <aside class="hud" aria-live="polite">
-          <div class="hud-row">
+          <div class="hud-row hud-level">
             <span class="hud-label">LEVEL</span>
             <strong id="levelValue">1 / 1</strong>
           </div>
-          <div class="hud-row">
+          <div class="hud-row hud-dawn">
             <span class="hud-label">DAWN</span>
             <strong id="dawnValue">--:--</strong>
           </div>
-          <div class="hud-block">
+          <div class="hud-block hud-objective">
+            <span class="hud-label">OBJECTIVE</span>
+            <p id="objectiveValue">ALIGN BOTH ALTITUDE RINGS AND TRIANGULATE THE STAR BEARINGS BEFORE DAWN.</p>
+          </div>
+          <div class="hud-block hud-alignment">
             <span class="hud-label">ALIGNMENT</span>
             <p id="alignmentValue">Outer 0% · Inner 0%</p>
             <div class="progress-track"><span id="alignmentProgress"></span></div>
           </div>
-          <div class="hud-block hud-target">
+          <div class="hud-block hud-target hud-altitude">
+            <span class="hud-label">TARGET ALTITUDES</span>
+            <p id="targetValue">Outer 028° · Inner 321°</p>
+          </div>
+          <div class="hud-block hud-target hud-bearings">
             <span class="hud-label">TARGET BEARINGS</span>
             <p id="bearingValue">Sirius → Vega → Deneb</p>
           </div>
