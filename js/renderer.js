@@ -1,0 +1,406 @@
+import { CONFIG } from "./config.js";
+
+const TAU = Math.PI * 2;
+
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.context = canvas.getContext("2d");
+    this.elapsed = 0;
+  }
+
+  draw(astroblade, deltaTime = 1 / 60) {
+    const ctx = this.context;
+    this.elapsed += deltaTime;
+    this.clear();
+    this.drawSky(ctx);
+    this.drawAmphitheater(ctx);
+    this.drawAstrolabe(ctx, astroblade);
+    astroblade.update(deltaTime);
+  }
+
+  clear() {
+    this.context.clearRect(0, 0, CONFIG.LOGICAL_WIDTH, CONFIG.LOGICAL_HEIGHT);
+  }
+
+  drawSky(ctx) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, CONFIG.LOGICAL_HEIGHT);
+    gradient.addColorStop(0, "#050b1b");
+    gradient.addColorStop(0.55, "#0b2035");
+    gradient.addColorStop(1, "#192b35");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, CONFIG.LOGICAL_WIDTH, CONFIG.LOGICAL_HEIGHT);
+
+    for (let index = 0; index < 150; index++) {
+      const x = (index * 193.17 + 27) % CONFIG.LOGICAL_WIDTH;
+      const y = (index * 89.31 + 13) % 575;
+      const pulse = 0.48 + 0.34 * Math.sin(this.elapsed * (0.7 + index % 4 * 0.2) + index);
+      ctx.fillStyle = `rgba(190, 229, 230, ${pulse * (index % 7 === 0 ? 0.8 : 0.35)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, index % 17 === 0 ? 1.8 : 0.8, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(1030, 127);
+    ctx.strokeStyle = "rgba(114, 214, 208, 0.22)";
+    ctx.lineWidth = 1;
+    for (const radius of [25, 45, 70]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#ebcf8d";
+    ctx.shadowColor = "#72d6d0";
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawAmphitheater(ctx) {
+    const floor = ctx.createLinearGradient(0, 520, 0, 720);
+    floor.addColorStop(0, "rgba(74, 77, 67, 0.78)");
+    floor.addColorStop(1, "#111b24");
+    ctx.fillStyle = floor;
+    ctx.beginPath();
+    ctx.moveTo(0, 520);
+    ctx.lineTo(1280, 520);
+    ctx.lineTo(1280, 720);
+    ctx.lineTo(0, 720);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(12, 24, 34, 0.82)";
+    ctx.fillRect(0, 102, 1280, 22);
+    ctx.fillStyle = "#947345";
+    ctx.fillRect(0, 122, 1280, 4);
+    ctx.fillStyle = "rgba(229, 188, 112, 0.15)";
+    ctx.fillRect(0, 126, 1280, 2);
+
+    this.drawPillar(ctx, 126, 180, 90, 365);
+    this.drawPillar(ctx, 1064, 180, 90, 365);
+    this.drawStage(ctx);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(213, 176, 107, 0.16)";
+    ctx.lineWidth = 1;
+    for (let y = 548; y < 720; y += 38) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(1280, y);
+      ctx.stroke();
+    }
+    for (let x = -640; x < 2000; x += 95) {
+      ctx.beginPath();
+      ctx.moveTo(640, 522);
+      ctx.lineTo(x, 720);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawPillar(ctx, x, y, width, height) {
+    ctx.save();
+    const stone = ctx.createLinearGradient(x, 0, x + width, 0);
+    stone.addColorStop(0, "#293541");
+    stone.addColorStop(0.25, "#59604f");
+    stone.addColorStop(0.55, "#35404a");
+    stone.addColorStop(1, "#202b35");
+    ctx.fillStyle = "#99794d";
+    ctx.fillRect(x - 15, y - 15, width + 30, 25);
+    ctx.fillRect(x - 10, y + height - 12, width + 20, 20);
+    ctx.fillStyle = stone;
+    ctx.fillRect(x, y + 10, width, height - 20);
+    ctx.fillStyle = "rgba(221, 185, 118, 0.4)";
+    ctx.fillRect(x + 9, y + 12, 3, height - 24);
+    ctx.fillRect(x + width - 12, y + 12, 3, height - 24);
+    for (let trimY = y + 40; trimY < y + height - 25; trimY += 66) {
+      ctx.fillStyle = "rgba(13, 30, 43, 0.62)";
+      ctx.fillRect(x + 17, trimY, width - 34, 3);
+    }
+    ctx.strokeStyle = "rgba(242, 213, 138, 0.46)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 14, y - 14, width + 28, 22);
+    ctx.restore();
+  }
+
+  drawStage(ctx) {
+    ctx.save();
+    const center = CONFIG.ASTROLABE_CENTER;
+    ctx.fillStyle = "rgba(113, 84, 48, 0.65)";
+    ctx.beginPath();
+    ctx.ellipse(center.x, 665, 420, 42, 0, Math.PI, TAU);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(225, 187, 113, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(center.x, 663, 427, 40, 0, Math.PI, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(118, 199, 193, 0.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(center.x, 654, 315, 21, 0, Math.PI, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawAstrolabe(ctx, astroblade) {
+    const { x, y } = astroblade.center;
+    ctx.save();
+    ctx.translate(x, y);
+    this.drawMount(ctx);
+    this.drawBearingRoute(ctx, astroblade);
+    this.drawRing(ctx, astroblade, "outer");
+    this.drawRing(ctx, astroblade, "inner");
+    this.drawCore(ctx, astroblade);
+    ctx.restore();
+    this.drawBearingMarkers(ctx, astroblade);
+  }
+
+  drawMount(ctx) {
+    const outer = CONFIG.OUTER_RING_RADIUS + 54;
+    ctx.save();
+    ctx.strokeStyle = "rgba(201, 168, 105, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, outer, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([2, 8]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(114, 214, 208, 0.38)";
+    ctx.beginPath();
+    ctx.arc(0, 0, outer - 10, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (let index = 0; index < 36; index++) {
+      const angle = (index / 36) * TAU - Math.PI / 2;
+      const long = index % 3 === 0;
+      const innerRadius = outer - (long ? 15 : 8);
+      ctx.strokeStyle = long ? "rgba(231, 195, 123, 0.85)" : "rgba(174, 151, 105, 0.5)";
+      ctx.lineWidth = long ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+      ctx.lineTo(Math.cos(angle) * (outer - 1), Math.sin(angle) * (outer - 1));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawBearingRoute(ctx, astroblade) {
+    const points = astroblade.getBearingPoints();
+    const completed = astroblade.bearingIndex;
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = "rgba(114, 214, 208, 0.3)";
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      if (index >= Math.max(1, completed)) return;
+      const px = point.x - astroblade.center.x;
+      const py = point.y - astroblade.center.y;
+      if (index === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    if (completed === points.length) ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  drawRing(ctx, astroblade, name) {
+    const ring = astroblade.rings[name];
+    const selected = astroblade.selectedRing === name;
+    const aligned = astroblade.ringAligned(name);
+    const radius = ring.radius;
+    const edgeColor = aligned ? "#8de1c7" : name === "outer" ? "#d9ad62" : "#b57f49";
+    const fillColor = name === "outer" ? "#5d4528" : "#3e332b";
+
+    ctx.save();
+    if (selected) {
+      ctx.shadowColor = aligned ? "rgba(114, 226, 189, 0.82)" : "rgba(241, 197, 112, 0.62)";
+      ctx.shadowBlur = 20;
+    }
+    ctx.strokeStyle = "rgba(18, 19, 21, 0.78)";
+    ctx.lineWidth = 23;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, TAU);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    const metal = ctx.createLinearGradient(-radius, -radius, radius, radius);
+    metal.addColorStop(0, name === "outer" ? "#eccd86" : "#d59b5b");
+    metal.addColorStop(0.45, fillColor);
+    metal.addColorStop(1, name === "outer" ? "#9a7138" : "#745032");
+    ctx.strokeStyle = metal;
+    ctx.lineWidth = 15;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = edgeColor;
+    ctx.lineWidth = aligned ? 2.4 : 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius - 7, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 234, 176, 0.72)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius + 7, 0, TAU);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(ring.angle);
+    for (let index = 0; index < 60; index++) {
+      const angle = (index / 60) * TAU - Math.PI / 2;
+      const major = index % 5 === 0;
+      const inner = radius - (major ? 15 : 10);
+      const outer = radius + (major ? 14 : 9);
+      ctx.strokeStyle = major ? "#f0d18a" : "rgba(232, 210, 161, 0.64)";
+      ctx.lineWidth = major ? 1.7 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+      ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+      ctx.stroke();
+    }
+
+    for (let index = 0; index < 12; index++) {
+      const angle = (index / 12) * TAU - Math.PI / 2;
+      const markerRadius = radius;
+      ctx.fillStyle = index % 3 === 0 ? "#f4d98f" : "#b78b52";
+      ctx.beginPath();
+      ctx.arc(Math.cos(angle) * markerRadius, Math.sin(angle) * markerRadius, index % 3 === 0 ? 3.2 : 1.7, 0, TAU);
+      ctx.fill();
+    }
+
+    const zeroAngle = -Math.PI / 2;
+    this.drawIndexNeedle(ctx, radius, zeroAngle, selected ? "#f6e5ad" : "#c8aa70");
+    ctx.restore();
+    this.drawTargetMarker(ctx, ring.target, radius, aligned);
+    ctx.restore();
+
+    this.drawRingLabel(ctx, radius, name, aligned, selected);
+  }
+
+  drawIndexNeedle(ctx, radius, angle, color) {
+    ctx.save();
+    ctx.translate(Math.cos(angle) * (radius + 12), Math.sin(angle) * (radius + 12));
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(5, 5);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(-5, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawTargetMarker(ctx, angle, radius, aligned) {
+    ctx.save();
+    ctx.translate(Math.cos(angle) * (radius + 12), Math.sin(angle) * (radius + 12));
+    ctx.rotate(angle + Math.PI / 4);
+    ctx.strokeStyle = aligned ? "#8de1c7" : "#72d6d0";
+    ctx.fillStyle = aligned ? "rgba(141, 225, 199, 0.48)" : "rgba(114, 214, 208, 0.3)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.rect(-5, -5, 10, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawRingLabel(ctx, radius, name, aligned, selected) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.fillStyle = selected ? "#fff0c1" : "#d1b879";
+    ctx.fillText(name === "outer" ? "OUTER ALTITUDE" : "INNER ALTITUDE", 0, -radius + 27);
+    ctx.font = "9px Inter, sans-serif";
+    ctx.fillStyle = aligned ? "#9ee6ce" : "rgba(229, 203, 147, 0.72)";
+    ctx.fillText(aligned ? "ALIGNED" : "TARGET MARK", 0, -radius + 39);
+    ctx.restore();
+  }
+
+  drawCore(ctx, astroblade) {
+    ctx.save();
+    const pulse = 1 + 0.035 * Math.sin(this.elapsed * 2.2);
+    ctx.scale(pulse, pulse);
+    ctx.shadowColor = "rgba(114, 214, 208, 0.68)";
+    ctx.shadowBlur = 24;
+    const core = ctx.createRadialGradient(-7, -9, 2, 0, 0, 33);
+    core.addColorStop(0, "#f7e6ac");
+    core.addColorStop(0.3, "#77d9d2");
+    core.addColorStop(1, "#1c6270");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, 29, 0, TAU);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#e2c47e";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 37, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(242, 220, 163, 0.68)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-20, 0);
+    ctx.lineTo(20, 0);
+    ctx.moveTo(0, -20);
+    ctx.lineTo(0, 20);
+    ctx.stroke();
+    ctx.fillStyle = "#fff1bd";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = "9px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e8d39e";
+    ctx.fillText(astroblade.getAllRingsAligned() ? "BEARINGS READY" : "POLAR AXIS", 0, 55);
+    ctx.restore();
+  }
+
+  drawBearingMarkers(ctx, astroblade) {
+    const points = astroblade.getBearingPoints();
+    points.forEach((point, index) => {
+      const complete = index < astroblade.bearingIndex;
+      const current = index === astroblade.bearingIndex;
+      const x = point.x;
+      const y = point.y;
+      const pulse = current ? 1 + Math.sin(this.elapsed * 4) * 0.12 : 1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(pulse, pulse);
+      ctx.shadowColor = complete || current ? "#72d6d0" : "rgba(214, 173, 99, 0.6)";
+      ctx.shadowBlur = current ? 16 : 8;
+      ctx.fillStyle = complete ? "#8de1c7" : current ? "#f1d58f" : "#aa8a52";
+      ctx.beginPath();
+      for (let vertex = 0; vertex < 8; vertex++) {
+        const angle = vertex * Math.PI / 4 - Math.PI / 2;
+        const radius = vertex % 2 === 0 ? 9 : 3.5;
+        const px = Math.cos(angle) * radius;
+        const py = Math.sin(angle) * radius;
+        if (vertex === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = current ? "#fff0bd" : "rgba(226, 192, 125, 0.82)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, TAU);
+      ctx.stroke();
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = complete || current ? "#f4e4b7" : "#c9c4ad";
+      ctx.fillText(point.name, 0, 28);
+      ctx.restore();
+    });
+  }
+}
