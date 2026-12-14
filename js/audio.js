@@ -119,22 +119,6 @@ export class AudioManager {
     });
   }
 
-  playCircuitConnect() {
-    this.playTone(523.25, 0.18, "triangle", 0.11);
-    this.playTone(659.25, 0.24, "sine", 0.13, 0.06);
-  }
-
-  playCircuitReset() {
-    this.playTone(392, 0.2, "triangle", 0.1);
-    this.playTone(293.66, 0.24, "sine", 0.1, 0.09);
-  }
-
-  playOverload() {
-    this.playTone(146.83, 0.42, "sawtooth", 0.12);
-    this.playTone(110, 0.36, "triangle", 0.14, 0.08);
-    this.playTone(82.41, 0.48, "sine", 0.12, 0.18);
-  }
-
   playDampener() {
     this.playTone(174.61, 0.18, "triangle", 0.1);
     this.playTone(138.59, 0.2, "sine", 0.08, 0.08);

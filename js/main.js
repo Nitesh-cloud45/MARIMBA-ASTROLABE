@@ -13,7 +13,6 @@ const overlayIds = [
   "pauseOverlay",
   "tutorialOverlay",
   "levelsOverlay",
-  "circuitOverlay",
   "settingsOverlay",
   "successOverlay",
   "failureOverlay",
@@ -60,7 +59,7 @@ let tutorialStep = 0;
 const tutorialSteps = [
   {
     title: "The astrolabe",
-    text: "Each chamber asks you to tune the altitude rings, then sight Sirius, Vega, and Deneb in order. Later chambers add interlocking circuits and moving dampeners.",
+    text: "Each chamber asks you to tune the altitude rings and sight its constellation targets in order. Later chambers add more stages, moving dampeners, and unstable floors.",
   },
   {
     title: "Two altitude rings",
@@ -75,8 +74,8 @@ const tutorialSteps = [
     text: "Align the marked first ring. That starts the final-ring countdown. Align the other ring before it expires, then sight all three stars while keeping both rings on target.",
   },
   {
-    title: "Celestial circuits",
-    text: "Levels 2–5 use deterministic branching circuits. Route every source to its paired destination; correct connections lower instability, while too many faulty turns trigger a local reset.",
+    title: "Sight the constellation",
+    text: "Keep both rings aligned, then click the highlighted stars in the order shown. Every stage has its own bearing pattern, and later levels ask you to sight longer sequences.",
   },
   {
     title: "Before the dawn",
@@ -138,96 +137,10 @@ function showTutorialStep() {
   }
 }
 
-function renderCircuit(circuit, configuration, level) {
-  const board = document.getElementById("circuitBoard");
-  board.replaceChildren();
-  board.style.setProperty("--circuit-columns", configuration.columns);
-  document.getElementById("circuitKicker").textContent = `LEVEL ${level.id} · CIRCUIT ${game.stageIndex + 1}`;
-  document.getElementById("circuitTitle").textContent = `${level.name} · RESTORE THE PATH`;
-  document.getElementById("circuitBeatStatus").textContent =
-    game.dampenerField?.getBeatState() ?? "DAMPENERS · NONE";
-
-  const powered = circuit.getPoweredNodes();
-  const poweredConnections = circuit.getPoweredConnections();
-  const flowDirections = circuit.getFlowDirections();
-  const sources = configuration.sources ?? [configuration.source];
-  const destinations = configuration.destinations ?? [configuration.destination];
-  const routeCount = (configuration.routes ?? [configuration]).length;
-  document.getElementById("circuitInstructions").textContent =
-    `Connect all ${routeCount} numbered source-to-destination pairs. Click a node or focus it and press ← / →. Wait through off-beat pulses.`;
-  configuration.nodes.forEach((node, index) => {
-    const button = document.createElement("button");
-    const mask = circuit.getMask(index);
-    const nodeSources = sources.map((port, portIndex) => port.node === index ? portIndex + 1 : 0).filter(Boolean);
-    const nodeDestinations = destinations.map((port, portIndex) => port.node === index ? portIndex + 1 : 0).filter(Boolean);
-    const isSource = nodeSources.length > 0;
-    const isDestination = nodeDestinations.length > 0;
-    button.type = "button";
-    button.className = "circuit-node";
-    button.classList.toggle("powered", powered.has(index));
-    button.classList.toggle("locked", node.locked);
-    button.disabled = node.locked || circuit.complete;
-    button.dataset.node = String(index);
-    button.setAttribute("aria-label", `Node ${index + 1}${isSource ? ", source" : ""}${isDestination ? ", destination" : ""}${node.locked ? ", locked" : `, turn ${circuit.rotations[index] + 1} of 4`}`);
-    const glyph = document.createElement("span");
-    glyph.className = "circuit-glyph";
-    for (const port of ["up", "right", "down", "left"]) {
-      const arm = document.createElement("span");
-      arm.className = `circuit-port port-${port}`;
-      const direction = port === "up" ? 1 : port === "right" ? 2 : port === "down" ? 4 : 8;
-      arm.classList.toggle("connected", (mask & direction) !== 0);
-      arm.classList.toggle("powered", poweredConnections.has(`${index}:${direction}`));
-      const flow = flowDirections.get(`${index}:${direction}`);
-      if (flow) arm.classList.add(`flow-${flow}`);
-      glyph.append(arm);
-    }
-    const hub = document.createElement("span");
-    hub.className = "circuit-hub";
-    glyph.append(hub);
-    button.append(glyph);
-    if (isSource || isDestination) {
-      const label = document.createElement("span");
-      label.className = "circuit-node-label";
-      label.textContent = [
-        ...nodeSources.map((port) => `IN ${port}`),
-        ...nodeDestinations.map((port) => `OUT ${port}`),
-      ].join(" · ");
-      button.append(label);
-    } else if (node.locked) {
-      const label = document.createElement("span");
-      label.className = "circuit-node-label";
-      label.textContent = "LOCKED";
-      button.append(label);
-    }
-    board.append(button);
-  });
-
-  const status = document.getElementById("circuitStatus");
-  const metrics = circuit.getMetrics();
-  status.textContent = circuit.lastAction === "overload"
-    ? "OVERLOAD · NETWORK RESET TO CHECKPOINT"
-    : circuit.complete
-    ? "PATH COMPLETE · NEXT ASTROLABE STAGE UNLOCKED"
-    : powered.size === 0
-      ? `SOURCES DISCONNECTED · ${metrics.faults} MISALIGNED CONNECTIONS`
-      : `${metrics.completeRoutes}/${circuit.routes.length} ROUTES · ${metrics.faults} MISALIGNED · ${powered.size}/${configuration.nodes.length} NODES`;
-  status.classList.toggle("complete", circuit.complete);
-  status.classList.toggle("overload", circuit.lastAction === "overload");
-  const instability = document.getElementById("circuitInstabilityBar");
-  const instabilityValue = document.getElementById("circuitInstabilityValue");
-  const instabilityTrack = instability.parentElement;
-  instability.style.width = `${circuit.instability}%`;
-  instabilityValue.textContent = `${Math.round(circuit.instability)}%`;
-  instabilityTrack.setAttribute("aria-valuenow", String(Math.round(circuit.instability)));
-  instabilityTrack.parentElement.classList.toggle("critical", circuit.instability >= 70);
-  document.getElementById("circuitContinueButton").disabled = !circuit.complete;
-}
-
 game.onStateChange = (state) => {
   if (state === "home") showOnly("homeOverlay");
   else if (state === "paused") showOnly("pauseOverlay");
   else if (state === "tutorial") showOnly("tutorialOverlay");
-  else if (state === "circuit") showOnly("circuitOverlay");
   else if (state === "won") showOnly("successOverlay");
   else if (state === "lost") showOnly("failureOverlay");
   else if (state === "campaignWon") showOnly("campaignVictoryOverlay");
@@ -248,16 +161,10 @@ game.onLevelComplete = (levelId, unlockedLevel, completedLevels) => {
   continueButton.textContent = `Continue to ${LEVELS[Math.min(levelId, LEVELS.length - 1)].name}`;
   continueButton.classList.toggle("hidden", levelId === LEVELS.length);
 };
-game.onCircuitChange = renderCircuit;
-game.onDampenerBeatChange = (status) => {
-  const beat = document.getElementById("circuitBeatStatus");
-  beat.textContent = status;
-  beat.classList.toggle("active", status === "OFF-BEAT · WAIT");
-};
 game.onOutcome = (outcome) => {
   if (outcome === "lost") {
     document.getElementById("failureCopy").textContent =
-      `Dawn reached ${game.level.chamber} before the star path was complete. Retry this level to restore its full timers.`;
+      `Dawn reached ${game.level.chamber} before the constellation was complete. Retry this level to restore its full timers.`;
   }
 };
 
@@ -321,19 +228,6 @@ document.getElementById("failureHomeButton").addEventListener("click", () => gam
 document.getElementById("failureRetryButton").addEventListener("click", () => game.restart());
 document.getElementById("campaignReplayButton").addEventListener("click", () => game.start(LEVELS.length));
 document.getElementById("campaignHomeButton").addEventListener("click", () => game.showHome());
-document.getElementById("circuitResetButton").addEventListener("click", () => game.resetCircuit());
-document.getElementById("circuitContinueButton").addEventListener("click", () => game.continueCircuit());
-document.getElementById("circuitBoard").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-node]");
-  if (button) game.rotateCircuitNode(Number(button.dataset.node), 1);
-});
-document.getElementById("circuitBoard").addEventListener("keydown", (event) => {
-  if (event.code !== "ArrowLeft" && event.code !== "ArrowRight") return;
-  const button = event.target.closest("[data-node]");
-  if (!button) return;
-  event.preventDefault();
-  game.rotateCircuitNode(Number(button.dataset.node), event.code === "ArrowRight" ? 1 : -1);
-});
 
 const volumeSlider = document.getElementById("volumeSlider");
 const volumeValue = document.getElementById("volumeValue");
@@ -364,5 +258,5 @@ window.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && ["running", "circuit", "traverse"].includes(game.state)) game.pause();
+  if (document.hidden && ["running", "traverse"].includes(game.state)) game.pause();
 });

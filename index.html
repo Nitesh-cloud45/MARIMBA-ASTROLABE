@@ -116,29 +116,6 @@
           </div>
         </div>
 
-        <div id="circuitOverlay" class="screen-overlay hidden" role="dialog" aria-label="Celestial circuit puzzle">
-          <div class="menu-card circuit-card">
-            <p class="overlay-kicker" id="circuitKicker">INTERLUDE · CELESTIAL CIRCUIT</p>
-            <h2 id="circuitTitle">Reconnect the star path</h2>
-            <p id="circuitInstructions">Route each numbered source to its paired destination. Focus a node and press ← / → to rotate it; wait through off-beat pulses.</p>
-            <p id="circuitStatus" class="circuit-status" aria-live="polite">Energy path inactive</p>
-            <p id="circuitBeatStatus" class="circuit-beat">DAMPENERS · CLEAR</p>
-            <div class="circuit-instability" aria-label="Celestial network stability">
-              <span>NETWORK INSTABILITY</span>
-              <div class="instability-track" role="progressbar" aria-label="Circuit instability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <i id="circuitInstabilityBar"></i>
-              </div>
-              <strong id="circuitInstabilityValue">0%</strong>
-            </div>
-            <div id="circuitBoard" class="circuit-board" role="group" aria-label="Rotatable circuit nodes"></div>
-            <div class="circuit-actions">
-              <button id="circuitResetButton" type="button">Reset circuit</button>
-              <button id="circuitContinueButton" class="primary-button" type="button" disabled>Next astrolabe stage</button>
-            </div>
-            <p class="circuit-help">Route every source to its paired destination. Click a node to turn it; use ← / → while focused. Wrong turns raise instability; reset before overload.</p>
-          </div>
-        </div>
-
         <div id="settingsOverlay" class="screen-overlay hidden" role="dialog" aria-label="Audio settings">
           <div class="menu-card compact-card">
             <p class="overlay-kicker">Sound & atmosphere</p>
@@ -158,7 +135,7 @@
           <div class="menu-card compact-card success-card">
             <p class="overlay-kicker">The heavens answer</p>
             <h2 id="successTitle">LEVEL COMPLETE</h2>
-            <p id="successCopy">Both altitude rings and the star path are in harmony.</p>
+            <p id="successCopy">Both altitude rings and the constellation bearings are in harmony.</p>
             <button id="successContinueButton" class="primary-button" type="button">Continue campaign</button>
             <button id="successHomeButton" class="primary-button" type="button">Return to menu</button>
             <button id="successRetryButton" type="button">Replay this level</button>
