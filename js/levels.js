@@ -14,6 +14,13 @@ export const CIRCUIT_DIRECTIONS = Object.freeze({
   LEFT: 8,
 });
 
+export const WORLD_BOUNDS = Object.freeze({
+  left: 24,
+  right: CONFIG.LOGICAL_WIDTH - 24,
+  top: 658,
+  bottom: CONFIG.LOGICAL_HEIGHT - 26,
+});
+
 function radians(degrees) {
   return degrees * Math.PI / 180;
 }
@@ -103,6 +110,7 @@ export const LEVELS = Object.freeze([
     id: 1,
     name: "FIRST LIGHT",
     chamber: "The Bronze Court",
+    difficulty: "GUIDED",
     objective: "ALIGN BOTH ALTITUDE RINGS, THEN SIGHT SIRIUS, VEGA AND DENEB BEFORE DAWN.",
     dawnSeconds: 210,
     finalRingSeconds: 20,
@@ -111,12 +119,14 @@ export const LEVELS = Object.freeze([
     ]),
     circuits: Object.freeze([]),
     dampeners: null,
+    floorRoute: null,
     environment: Object.freeze({ skyTop: "#050b1b", skyBottom: "#192b35", stone: "#59604f", accent: "#72d6d0" }),
   }),
   Object.freeze({
     id: 2,
     name: "RESONANCE CHAMBER",
     chamber: "Resonance Chamber",
+    difficulty: "STEADY",
     objective: "TUNE TWO RING STAGES, BRIDGE THE CELESTIAL CIRCUIT, AND COMPLETE THE STAR SIGHTINGS.",
     dawnSeconds: 200,
     finalRingSeconds: 16,
@@ -125,13 +135,15 @@ export const LEVELS = Object.freeze([
       makeStage(2, { outer: 78, inner: 124 }, { outer: -12, inner: 30 }, [238, 358, 118], "inner"),
     ]),
     circuits: Object.freeze([makeCircuit(2, 2, [0, 1, 3, 3])]),
-    dampeners: Object.freeze({ count: 1, speed: 0.72, phase: 1.8 }),
+    dampeners: Object.freeze({ count: 1, speed: 0.72, phase: 1.8, beatPeriod: 3.2, activeWindow: 0.38, warningWindow: 0.5, beatOffset: 0.65 }),
+    floorRoute: null,
     environment: Object.freeze({ skyTop: "#091329", skyBottom: "#1d3140", stone: "#62564a", accent: "#70d9d4" }),
   }),
   Object.freeze({
     id: 3,
     name: "BROKEN CONSTELLATION",
     chamber: "Broken Constellation",
+    difficulty: "DEMANDING",
     objective: "ALIGN TWO COMPLEX RING STAGES AND RECONNECT THE BRANCHED STAR CIRCUIT.",
     dawnSeconds: 190,
     finalRingSeconds: 13,
@@ -140,13 +152,15 @@ export const LEVELS = Object.freeze([
       makeStage(2, { outer: 114, inner: -132 }, { outer: -28, inner: 42 }, [252, 12, 132], "inner"),
     ]),
     circuits: Object.freeze([makeCircuit(3, 3, [3, 3, 3, 2, 2, 1, 1, 0, 2], [], [[1, 4], [5, 8]])]),
-    dampeners: Object.freeze({ count: 2, speed: 0.98, phase: 2.4 }),
+    dampeners: Object.freeze({ count: 2, speed: 0.98, phase: 2.4, beatPeriod: 2.8, activeWindow: 0.42, warningWindow: 0.48, beatOffset: 0.72 }),
+    floorRoute: null,
     environment: Object.freeze({ skyTop: "#0a1028", skyBottom: "#263247", stone: "#66564b", accent: "#78d2d7" }),
   }),
   Object.freeze({
     id: 4,
     name: "THE DISSONANT VAULT",
     chamber: "The Dissonant Vault",
+    difficulty: "ADVANCED",
     objective: "WEAVE TWO PRECISE STAR PATTERNS THROUGH A FAST DAMPENER FIELD AND LOCKED NODES.",
     dawnSeconds: 180,
     finalRingSeconds: 10,
@@ -155,13 +169,20 @@ export const LEVELS = Object.freeze([
       makeStage(2, { outer: 152, inner: -102 }, { outer: -36, inner: 54 }, [265, 25, 145], "inner"),
     ]),
     circuits: Object.freeze([makeCircuit(3, 3, [3, 0, 0, 3, 3, 1, 0, 3, 3], [2, 6], [[1, 4], [4, 7], [0, 3]])]),
-    dampeners: Object.freeze({ count: 3, speed: 1.28, phase: 1.9 }),
+    dampeners: Object.freeze({ count: 3, speed: 1.28, phase: 1.9, beatPeriod: 2.35, activeWindow: 0.46, warningWindow: 0.44, beatOffset: 0.68 }),
+    floorRoute: Object.freeze({
+      spawn: Object.freeze({ x: 54, y: 676 }),
+      exitX: 470,
+      collapseSeconds: 2,
+      tiles: Object.freeze([128, 224, 320].map((x) => Object.freeze({ x, y: 644, width: 60, height: 62 }))),
+    }),
     environment: Object.freeze({ skyTop: "#100d25", skyBottom: "#342b3e", stone: "#675347", accent: "#78cfd1" }),
   }),
   Object.freeze({
     id: 5,
     name: "BEFORE THE LAST DAWN",
     chamber: "The Last Meridian",
+    difficulty: "MASTER",
     objective: "MASTER THREE RING STAGES, TWO CELESTIAL CIRCUITS, AND THE FINAL CONSTELLATION.",
     dawnSeconds: 170,
     finalRingSeconds: 8,
@@ -174,7 +195,13 @@ export const LEVELS = Object.freeze([
       makeCircuit(4, 3, [1, 2, 2, 0, 1, 1, 0, 1, 0, 3, 3, 3], [3, 8], [[1, 5], [2, 6], [5, 9], [6, 10]]),
       makeCircuit(4, 3, [3, 3, 3, 0, 1, 2, 1, 2, 0, 3, 3, 3], [3, 8], [[1, 5], [2, 6], [5, 9], [6, 10]]),
     ]),
-    dampeners: Object.freeze({ count: 4, speed: 1.58, phase: 1.55 }),
+    dampeners: Object.freeze({ count: 4, speed: 1.58, phase: 1.55, beatPeriod: 2, activeWindow: 0.5, warningWindow: 0.42, beatOffset: 0.58 }),
+    floorRoute: Object.freeze({
+      spawn: Object.freeze({ x: 54, y: 676 }),
+      exitX: 480,
+      collapseSeconds: 2,
+      tiles: Object.freeze([118, 196, 274, 352].map((x) => Object.freeze({ x, y: 644, width: 60, height: 62 }))),
+    }),
     environment: Object.freeze({ skyTop: "#151023", skyBottom: "#3b2b3d", stone: "#70513e", accent: "#8ce0d4" }),
   }),
 ]);
