@@ -33,3 +33,12 @@ Then open `http://localhost:4173`.
 - Pause and restart foundations
 
 Level 2 is reserved for later batches and is not yet active.
+
+## Batch 1 verification
+
+- Canvas renders at the configured 1280 x 720 logical resolution
+- The page launches successfully over a local HTTP server
+- Keyboard movement updates the player status
+- Mouse position is mapped into canvas coordinates
+- `P` / `Escape` opens and closes the pause overlay
+- `R` resets the active level foundation
