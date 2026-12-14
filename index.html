@@ -43,16 +43,21 @@
             <div class="progress-track"><span id="alignmentProgress"></span></div>
           </div>
           <div class="hud-block hud-target hud-altitude">
-            <span class="hud-label">TARGET ALTITUDES</span>
-            <p id="targetValue">Outer 028° · Inner 321°</p>
+            <span class="hud-label">RINGS · NOW / TARGET</span>
+            <p id="positionValue">O 319° / 028° · I 050° / 321°</p>
           </div>
           <div class="hud-block hud-target hud-bearings">
-            <span class="hud-label">TARGET BEARINGS</span>
-            <p id="bearingValue">Sirius → Vega → Deneb</p>
+            <span class="hud-label">NEXT STAR · REQUIRED BEARING</span>
+            <p id="bearingValue">SIRIUS · TARGET 225°</p>
+            <p id="bearingActualValue">ACTUAL 225° · ERROR 0°</p>
           </div>
           <div class="hud-row hud-status">
             <span class="hud-label">SELECTED</span>
             <strong id="statusValue">OUTER RING</strong>
+          </div>
+          <div class="hud-row hud-pitch">
+            <span class="hud-label">MALLET PITCH</span>
+            <strong id="pitchValue">G4 · 4° STEP</strong>
           </div>
         </aside>
 
@@ -137,10 +142,33 @@
         </div>
       </section>
 
+      <section class="mallet-dock" aria-label="Mallet pitch controls">
+        <div class="mallet-heading">
+          <span class="hud-label">MALLET PITCH · PITCH SETS ROTATION STEP</span>
+          <span id="pitchFeedback">Choose pitch, select ring, then turn.</span>
+        </div>
+        <div class="mallet-controls">
+          <div class="pitch-options" role="group" aria-label="Choose mallet pitch">
+            <button type="button" data-pitch="0" aria-pressed="false">Z · C4 <small>1°</small></button>
+            <button type="button" data-pitch="1" aria-pressed="false">X · D4 <small>2°</small></button>
+            <button type="button" data-pitch="2" aria-pressed="false">C · E4 <small>3°</small></button>
+            <button type="button" data-pitch="3" aria-pressed="true">V · G4 <small>4°</small></button>
+            <button type="button" data-pitch="4" aria-pressed="false">B · A4 <small>6°</small></button>
+            <button type="button" data-pitch="5" aria-pressed="false">N · C5 <small>9°</small></button>
+            <button type="button" data-pitch="6" aria-pressed="false">M · D5 <small>12°</small></button>
+          </div>
+          <div class="rotation-controls" role="group" aria-label="Rotate selected ring">
+            <button id="rotateCounterclockwise" type="button" aria-label="Rotate selected ring counterclockwise">↶ CCW</button>
+            <button id="rotateClockwise" type="button" aria-label="Rotate selected ring clockwise">CW ↷</button>
+          </div>
+        </div>
+      </section>
+
       <footer class="controls" aria-label="Game controls">
-        <span><kbd>A</kbd>/<kbd>D</kbd> Rotate</span>
+        <span><kbd>A</kbd>/<kbd>D</kbd> Rotate by pitch step</span>
         <span><kbd>1</kbd>/<kbd>2</kbd> Select ring</span>
-        <span><kbd>DRAG</kbd> Rotate · Click stars in order</span>
+        <span><kbd>Z</kbd>–<kbd>M</kbd> Choose pitch · Drag to fine-tune</span>
+        <span><kbd>CLICK</kbd> Stars in order</span>
         <span><kbd>P</kbd> Pause</span>
         <span><kbd>R</kbd> Restart puzzle</span>
       </footer>
