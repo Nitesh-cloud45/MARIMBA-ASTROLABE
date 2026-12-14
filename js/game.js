@@ -1,6 +1,8 @@
 import { CONFIG } from "./config.js";
 import { Astroblade, normalizeAngle } from "./astroblade.js";
 import { CelestialCircuit } from "./circuit.js";
+import { Player } from "./player.js";
+import { AcousticDampenerField, CrumblingFloor } from "./hazards.js";
 import { getLevel, isLevelPlayable, LEVELS } from "./levels.js";
 
 export class Game {
@@ -15,6 +17,11 @@ export class Game {
     this.stage = this.level.stages[0];
     this.astroblade = new Astroblade(this.stage);
     this.circuit = null;
+    this.player = new Player({ x: 54, y: 676 });
+    this.floor = null;
+    this.dampenerField = null;
+    this.disruptionSeconds = 0;
+    this.disruptionCooldown = 0;
     this.state = "home";
     this.resumeState = "running";
     this.unlockedLevel = 1;
@@ -41,6 +48,16 @@ export class Game {
     this.renderer.draw(this.astroblade, 0, this.level, this);
   }
 
+  initializeLevelHazards() {
+    this.dampenerField = this.level.dampeners
+      ? new AcousticDampenerField(this.level.dampeners)
+      : null;
+    this.floor = null;
+    this.player.reset(this.level.floorRoute?.spawn ?? { x: 54, y: 676 });
+    this.disruptionSeconds = 0;
+    this.disruptionCooldown = 0;
+  }
+
   setCampaignProgress({ unlockedLevel = 1, completedLevels = [] } = {}) {
     this.unlockedLevel = Math.max(1, Math.min(LEVELS.length, Math.floor(unlockedLevel)));
     this.completedLevels = new Set(completedLevels.filter((id) => isLevelPlayable(id)));
@@ -60,6 +77,7 @@ export class Game {
     this.dawnSeconds = this.level.dawnSeconds;
     this.elapsed = 0;
     this.circuit = null;
+    this.initializeLevelHazards();
     this.beginStage(0, false);
     this.setState("running");
     this.onPitchChange(this.astroblade.selectedPitch);
@@ -78,6 +96,7 @@ export class Game {
     this.wasAligned = { outer: false, inner: false };
     this.activeDrag = false;
     this.circuit = null;
+    this.floor = null;
     if (changeState) this.setState("running");
     this.onPitchChange(this.astroblade.selectedPitch);
     this.updateHud();
@@ -91,7 +110,7 @@ export class Game {
   }
 
   pause() {
-    if (this.state === "running" || this.state === "circuit") {
+    if (this.state === "running" || this.state === "circuit" || this.state === "traverse") {
       this.resumeState = this.state;
       this.setState("paused");
     } else if (this.state === "paused") {
@@ -117,6 +136,7 @@ export class Game {
     this.dawnSeconds = this.level.dawnSeconds;
     this.elapsed = 0;
     this.circuit = null;
+    this.initializeLevelHazards();
     this.beginStage(0, false);
     this.setState("running");
     this.updateHud();
@@ -159,11 +179,10 @@ export class Game {
 
   rotateSelected(direction) {
     if (this.state !== "running" || (direction !== -1 && direction !== 1)) return false;
+    if (this.disruptionSeconds > 0) return false;
     const ringName = this.astroblade.selectedRing;
     if (this.isRingDampened(ringName)) {
-      this.stageMessage = "ACOUSTIC DAMPENER ACTIVE · WAIT FOR THE CLEAR BEAT";
-      this.audio.playError();
-      this.updateHud();
+      this.triggerDampenerDisruption("ring");
       return false;
     }
     this.astroblade.rotateSelectedByPitch(direction);
@@ -184,13 +203,13 @@ export class Game {
     this.lastTime = timestamp;
 
     if (this.input.consume("KeyP") || this.input.consume("Escape")) {
-      if (["running", "paused", "circuit"].includes(this.state)) this.pause();
+      if (["running", "paused", "circuit", "traverse"].includes(this.state)) this.pause();
     }
 
     const shouldRestart = this.input.consume("KeyR");
-    if (shouldRestart && ["running", "paused", "tutorial", "circuit", "won", "lost", "campaignWon"].includes(this.state)) {
+    if (shouldRestart && ["running", "paused", "tutorial", "circuit", "traverse", "won", "lost", "campaignWon"].includes(this.state)) {
       this.restart();
-    } else if (this.state === "running" || this.state === "circuit") {
+    } else if (this.state === "running" || this.state === "circuit" || this.state === "traverse") {
       this.update(deltaTime, timestamp);
     } else {
       this.input.consumePointerPress();
@@ -203,8 +222,11 @@ export class Game {
   }
 
   update(deltaTime, timestamp) {
-    if (this.state !== "running" && this.state !== "circuit") return;
+    if (this.state !== "running" && this.state !== "circuit" && this.state !== "traverse") return;
     this.elapsed += deltaTime;
+    this.disruptionSeconds = Math.max(0, this.disruptionSeconds - deltaTime);
+    this.disruptionCooldown = Math.max(0, this.disruptionCooldown - deltaTime);
+    this.dampenerField?.update(deltaTime);
     this.dawnSeconds = Math.max(0, this.dawnSeconds - deltaTime);
     if (this.dawnSeconds <= 0) {
       this.finalRingSeconds = null;
@@ -214,7 +236,9 @@ export class Game {
       return;
     }
 
-    if (this.state === "running") {
+    if (this.state === "traverse") {
+      this.updateTraversal(deltaTime);
+    } else if (this.state === "running") {
       if (this.alignmentPhase === 2) this.finalRingSeconds = Math.max(0, this.finalRingSeconds - deltaTime);
       this.processKeyboard(timestamp);
       this.processPointer(timestamp);
@@ -244,6 +268,7 @@ export class Game {
 
   processPointer(timestamp) {
     if (this.input.consumePointerPress()) {
+      if (this.state !== "running" || this.disruptionSeconds > 0) return;
       const { x, y } = this.input.mouse;
       const dx = x - this.astroblade.center.x;
       const dy = y - this.astroblade.center.y;
@@ -253,8 +278,13 @@ export class Game {
       if (star) {
         this.activeDrag = false;
         const result = this.astroblade.clickBearing(star.index);
-        if (result.accepted) this.audio.playAlignment();
-        else this.audio.playError();
+        if (result.accepted) {
+          this.audio.playAlignment();
+          this.renderer.emitBurst?.(star.x, star.y, "#8de1c7");
+        } else {
+          this.audio.playError();
+          this.renderer.emitBurst?.(star.x, star.y, "#ef8f7a", 8);
+        }
         if (result.accepted && result.complete) this.completeStage();
         return;
       }
@@ -282,11 +312,16 @@ export class Game {
     if (Math.abs(delta) > 0.0005) {
       const ring = this.astroblade.selectedRing;
       if (!this.isRingDampened(ring)) {
+        if (this.disruptionSeconds > 0) {
+          this.dragAngle = angle;
+          return;
+        }
         this.astroblade.rotate(ring, delta);
         this.dragAngle = angle;
         this.playAdjustmentNote(timestamp);
       } else {
-        this.stageMessage = "ACOUSTIC DAMPENER ACTIVE · WAIT FOR THE CLEAR BEAT";
+        this.dragAngle = angle;
+        this.triggerDampenerDisruption("ring");
       }
     }
   }
@@ -328,7 +363,16 @@ export class Game {
 
     for (const ring of ["outer", "inner"]) {
       const aligned = this.astroblade.ringAligned(ring);
-      if (aligned && !this.wasAligned[ring]) this.audio.playAlignment();
+      if (aligned && !this.wasAligned[ring]) {
+        this.audio.playAlignment();
+        this.astroblade.rings[ring].alignmentPulse = 1;
+        const angle = this.astroblade.rings[ring].target;
+        this.renderer.emitBurst?.(
+          this.astroblade.center.x + Math.cos(angle) * this.astroblade.rings[ring].radius,
+          this.astroblade.center.y + Math.sin(angle) * this.astroblade.rings[ring].radius,
+          "#8de1c7",
+        );
+      }
       this.wasAligned[ring] = aligned;
     }
   }
