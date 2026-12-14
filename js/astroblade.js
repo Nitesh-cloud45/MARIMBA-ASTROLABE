@@ -89,6 +89,11 @@ export class Astroblade {
   }
 
   clickBearing(index) {
+    if (!this.getAllRingsAligned()) {
+      this.bearingError = "ALIGN BOTH RINGS BEFORE SIGHTING";
+      return { accepted: false, complete: false, misaligned: true };
+    }
+
     if (index !== this.bearingIndex) {
       this.bearingIndex = 0;
       this.bearingError = "BEARING ORDER RESET · START WITH SIRIUS";
