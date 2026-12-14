@@ -4,60 +4,112 @@ import { Renderer } from "./renderer.js";
 import { Game } from "./game.js";
 import { AudioManager } from "./audio.js";
 import { HUD } from "./hud.js";
+import { LEVELS, isLevelPlayable } from "./levels.js";
 
+const STORAGE_KEY = "marimbaAstrolabeCampaign";
 const canvas = document.querySelector("#gameCanvas");
 const overlayIds = [
   "homeOverlay",
   "pauseOverlay",
   "tutorialOverlay",
   "levelsOverlay",
+  "circuitOverlay",
   "settingsOverlay",
   "successOverlay",
   "failureOverlay",
+  "campaignVictoryOverlay",
 ];
 const overlays = Object.fromEntries(overlayIds.map((id) => [id, document.getElementById(id)]));
+
+function readProgress() {
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (!stored) return { unlockedLevel: 1, completedLevels: [] };
+    const parsed = JSON.parse(stored);
+    const completedLevels = Array.isArray(parsed.completedLevels)
+      ? [...new Set(parsed.completedLevels.filter((id) => isLevelPlayable(id)))]
+      : [];
+    const impliedUnlock = completedLevels.length > 0 ? Math.max(...completedLevels) + 1 : 1;
+    return {
+      unlockedLevel: Math.min(LEVELS.length, Math.max(1, Number(parsed.unlockedLevel) || 1, impliedUnlock)),
+      completedLevels,
+    };
+  } catch (error) {
+    console.warn("Campaign progress could not be loaded; starting at Level 1.", error);
+    return { unlockedLevel: 1, completedLevels: [] };
+  }
+}
+
+function writeProgress(progress) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch (error) {
+    console.error("Campaign progress could not be saved.", error);
+  }
+}
 
 const input = new InputManager(canvas);
 const renderer = new Renderer(canvas);
 const audio = new AudioManager();
 const hud = new HUD();
 const game = new Game(input, renderer, audio, hud);
+const progress = readProgress();
+game.setCampaignProgress(progress);
 let tutorialStep = 0;
+let activeCircuit = null;
 
 const tutorialSteps = [
   {
     title: "The astrolabe",
-    text: "This bronze instrument reads the heavens. Set its altitude rings to the target marks, then sight three stars in sequence before dawn.",
+    text: "Each chamber asks you to tune the altitude rings, then sight Sirius, Vega, and Deneb in order. Later chambers add interlocking circuits and moving dampeners.",
   },
   {
     title: "Two altitude rings",
-    text: "The broad outer ring sets the horizon altitude. The smaller inner ring sets the instrument's secondary altitude. The brighter halo identifies the selected ring.",
+    text: "The broad outer ring sets the horizon altitude. The smaller inner ring sets the secondary altitude. The brighter halo identifies the selected ring.",
   },
   {
     title: "Turn the rings",
-    text: "Press 1 or 2 to select a ring. Choose a mallet pitch with Z–M, then tap A/D (or the arrow keys) to rotate by that pitch's step size. Low pitches make fine 1° turns; higher pitches turn up to 12°. Drag a ring for smooth fine adjustment.",
+    text: "Press 1 or 2 to select a ring. Choose a mallet pitch with Z–M, then tap A/D (or arrow keys) to rotate by that pitch's step size. Drag for fine adjustment.",
   },
   {
-    title: "Read the target",
-    text: "Match each moving index needle with its fixed cyan diamond. When the marks meet, the ring glows mint and chimes. Both rings must align; turning alone never solves the puzzle.",
+    title: "Two-stage alignment",
+    text: "Align the marked first ring. That starts the final-ring countdown. Align the other ring before it expires, then sight all three stars while keeping both rings on target.",
   },
   {
-    title: "Triangulate the stars",
-    text: "Once both rings align, click the star bearings in order: Sirius, Vega, then Deneb. An incorrect sighting resets the sequence. The path lights as each bearing is confirmed.",
+    title: "Celestial circuits",
+    text: "Levels 2–5 place a circuit between ring stages. Rotate connected nodes to conduct energy from the source to the destination; locked nodes cannot turn.",
   },
   {
     title: "Before the dawn",
-    text: "The 2:30 countdown runs only during play. Pause with P or Escape if you need a moment. Align both rings and complete the three-star path before the timer expires.",
-  },
-  {
-    title: "Ready to begin",
-    text: "You can replay this field guide at any time from the main menu. Start the level with a fresh instrument and full time; press R to instantly retry.",
+    text: "The chamber dawn timer spans the full level. Moving dampeners briefly block ring adjustments, so wait for a clear beat. Pause with P/Escape or retry with R.",
   },
 ];
+
+function hideOverlays() {
+  for (const overlay of Object.values(overlays)) overlay.classList.add("hidden");
+}
 
 function showOnly(name) {
   for (const [id, overlay] of Object.entries(overlays)) {
     overlay.classList.toggle("hidden", id !== name);
+  }
+}
+
+function renderLevelSelection() {
+  const list = document.getElementById("levelList");
+  list.replaceChildren();
+  for (const level of LEVELS) {
+    const button = document.createElement("button");
+    const completed = game.completedLevels.has(level.id);
+    const unlocked = level.id <= game.unlockedLevel;
+    const numeral = ["I", "II", "III", "IV", "V"][level.id - 1];
+    button.type = "button";
+    button.className = `level-choice${unlocked ? " primary-button" : ""}`;
+    button.disabled = !unlocked;
+    button.setAttribute("aria-label", `${level.id}. ${level.name}${completed ? ", completed" : unlocked ? "" : ", locked"}`);
+    button.innerHTML = `<span>${numeral} · ${level.name}</span><span>${completed ? "COMPLETE ✓" : unlocked ? "PLAY" : "LOCKED"}</span>`;
+    button.addEventListener("click", () => game.start(level.id));
+    list.append(button);
   }
 }
 
@@ -69,7 +121,6 @@ function showTutorialStep() {
   document.getElementById("tutorialBackButton").disabled = tutorialStep === 0;
   document.getElementById("tutorialNextButton").textContent =
     tutorialStep === tutorialSteps.length - 1 ? "Finish" : "Next";
-
   const demo = document.getElementById("tutorialDemoButton");
   const demoSteps = {
     2: { label: "Try a small turn", action: () => game.tutorialRotateDemo() },
@@ -84,17 +135,97 @@ function showTutorialStep() {
   }
 }
 
+function renderCircuit(circuit, configuration, level) {
+  activeCircuit = circuit;
+  const board = document.getElementById("circuitBoard");
+  board.replaceChildren();
+  board.style.setProperty("--circuit-columns", configuration.columns);
+  document.getElementById("circuitKicker").textContent = `LEVEL ${level.id} · CIRCUIT ${game.stageIndex + 1}`;
+  document.getElementById("circuitTitle").textContent = `${level.name.replaceAll(" ", " ")} · RESTORE THE PATH`;
+
+  const powered = circuit.getPoweredNodes();
+  configuration.nodes.forEach((node, index) => {
+    const button = document.createElement("button");
+    const mask = circuit.getMask(index);
+    const isSource = index === configuration.source.node;
+    const isDestination = index === configuration.destination.node;
+    button.type = "button";
+    button.className = "circuit-node";
+    button.classList.toggle("powered", powered.has(index));
+    button.classList.toggle("locked", node.locked);
+    button.disabled = node.locked || circuit.complete;
+    button.dataset.node = String(index);
+    button.setAttribute("aria-label", `Node ${index + 1}${isSource ? ", source" : ""}${isDestination ? ", destination" : ""}${node.locked ? ", locked" : `, turn ${circuit.rotations[index] + 1} of 4`}`);
+    const glyph = document.createElement("span");
+    glyph.className = "circuit-glyph";
+    for (const port of ["up", "right", "down", "left"]) {
+      const arm = document.createElement("span");
+      arm.className = `circuit-port port-${port}`;
+      const direction = port === "up" ? 1 : port === "right" ? 2 : port === "down" ? 4 : 8;
+      arm.classList.toggle("connected", (mask & direction) !== 0);
+      glyph.append(arm);
+    }
+    const hub = document.createElement("span");
+    hub.className = "circuit-hub";
+    glyph.append(hub);
+    button.append(glyph);
+    if (isSource || isDestination) {
+      const label = document.createElement("span");
+      label.className = "circuit-node-label";
+      label.textContent = isSource ? "SOURCE" : "TARGET";
+      button.append(label);
+    } else if (node.locked) {
+      const label = document.createElement("span");
+      label.className = "circuit-node-label";
+      label.textContent = "LOCKED";
+      button.append(label);
+    }
+    board.append(button);
+  });
+
+  const status = document.getElementById("circuitStatus");
+  status.textContent = circuit.complete
+    ? "PATH COMPLETE · NEXT ASTROLABE STAGE UNLOCKED"
+    : powered.size === 0
+      ? "SOURCE DISCONNECTED · ROTATE THE SOURCE NODE"
+      : `ENERGY REACHES ${powered.size} OF ${configuration.nodes.length} NODES`;
+  status.classList.toggle("complete", circuit.complete);
+  document.getElementById("circuitContinueButton").disabled = !circuit.complete;
+}
+
 game.onStateChange = (state) => {
   if (state === "home") showOnly("homeOverlay");
   else if (state === "paused") showOnly("pauseOverlay");
   else if (state === "tutorial") showOnly("tutorialOverlay");
+  else if (state === "circuit") showOnly("circuitOverlay");
   else if (state === "won") showOnly("successOverlay");
   else if (state === "lost") showOnly("failureOverlay");
-  else for (const overlay of Object.values(overlays)) overlay.classList.add("hidden");
+  else if (state === "campaignWon") showOnly("campaignVictoryOverlay");
+  else hideOverlays();
 };
-game.onRestart = () => {
-  for (const overlay of Object.values(overlays)) overlay.classList.add("hidden");
+game.onRestart = hideOverlays;
+game.onLevelComplete = (levelId, unlockedLevel, completedLevels) => {
+  const savedProgress = { unlockedLevel, completedLevels };
+  writeProgress(savedProgress);
+  renderLevelSelection();
+  const completed = LEVELS[levelId - 1];
+  document.getElementById("successTitle").textContent = `${completed.name} COMPLETE`;
+  document.getElementById("successCopy").textContent =
+    levelId === LEVELS.length
+      ? "The final constellation is restored. The campaign is complete."
+      : `${completed.chamber} is in harmony. ${LEVELS[levelId].name} is now unlocked.`;
+  const continueButton = document.getElementById("successContinueButton");
+  continueButton.textContent = `Continue to ${LEVELS[Math.min(levelId, LEVELS.length - 1)].name}`;
+  continueButton.classList.toggle("hidden", levelId === LEVELS.length);
 };
+game.onCircuitChange = renderCircuit;
+game.onOutcome = (outcome) => {
+  if (outcome === "lost") {
+    document.getElementById("failureCopy").textContent =
+      `Dawn reached ${game.level.chamber} before the star path was complete. Retry this level to restore its full timers.`;
+  }
+};
+
 const pitchButtons = Array.from(document.querySelectorAll("[data-pitch]"));
 game.onPitchChange = (index) => {
   const pitch = CONFIG.MALLET_PITCHES[index];
@@ -105,15 +236,14 @@ game.onPitchChange = (index) => {
     `${pitch.name} moves the selected ring ${pitch.stepDegrees}° per tap.`;
 };
 game.onPitchChange(game.astroblade.selectedPitch);
+renderLevelSelection();
 
 for (const button of pitchButtons) {
   button.addEventListener("click", () => game.setPitch(Number(button.dataset.pitch)));
 }
 document.getElementById("rotateCounterclockwise").addEventListener("click", () => game.rotateSelected(-1));
 document.getElementById("rotateClockwise").addEventListener("click", () => game.rotateSelected(1));
-
 document.getElementById("playButton").addEventListener("click", () => game.start());
-document.getElementById("levelOneButton").addEventListener("click", () => game.start());
 document.getElementById("tutorialButton").addEventListener("click", () => {
   tutorialStep = 0;
   game.openTutorial();
@@ -133,11 +263,14 @@ document.getElementById("tutorialNextButton").addEventListener("click", () => {
 });
 document.getElementById("tutorialRetryButton").addEventListener("click", () => {
   tutorialStep = 0;
-  game.astroblade.reset();
+  game.astroblade.reset(game.level.stages[0]);
   showTutorialStep();
 });
 document.getElementById("tutorialCloseButton").addEventListener("click", () => game.showHome());
-document.getElementById("levelsButton").addEventListener("click", () => showOnly("levelsOverlay"));
+document.getElementById("levelsButton").addEventListener("click", () => {
+  renderLevelSelection();
+  showOnly("levelsOverlay");
+});
 document.getElementById("levelsCloseButton").addEventListener("click", () => showOnly("homeOverlay"));
 document.getElementById("settingsButton").addEventListener("click", () => {
   audio.initialize();
@@ -146,10 +279,26 @@ document.getElementById("settingsButton").addEventListener("click", () => {
 document.getElementById("settingsCloseButton").addEventListener("click", () => showOnly("homeOverlay"));
 document.getElementById("resumeButton").addEventListener("click", () => game.resume());
 document.getElementById("pauseHomeButton").addEventListener("click", () => game.showHome());
+document.getElementById("successContinueButton").addEventListener("click", () => game.start(Math.min(game.level.id + 1, game.unlockedLevel)));
 document.getElementById("successHomeButton").addEventListener("click", () => game.showHome());
-document.getElementById("failureHomeButton").addEventListener("click", () => game.showHome());
 document.getElementById("successRetryButton").addEventListener("click", () => game.restart());
+document.getElementById("failureHomeButton").addEventListener("click", () => game.showHome());
 document.getElementById("failureRetryButton").addEventListener("click", () => game.restart());
+document.getElementById("campaignReplayButton").addEventListener("click", () => game.start(LEVELS.length));
+document.getElementById("campaignHomeButton").addEventListener("click", () => game.showHome());
+document.getElementById("circuitResetButton").addEventListener("click", () => game.resetCircuit());
+document.getElementById("circuitContinueButton").addEventListener("click", () => game.continueCircuit());
+document.getElementById("circuitBoard").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-node]");
+  if (button) game.rotateCircuitNode(Number(button.dataset.node), 1);
+});
+document.getElementById("circuitBoard").addEventListener("keydown", (event) => {
+  if (event.code !== "ArrowLeft" && event.code !== "ArrowRight") return;
+  const button = event.target.closest("[data-node]");
+  if (!button) return;
+  event.preventDefault();
+  game.rotateCircuitNode(Number(button.dataset.node), event.code === "ArrowRight" ? 1 : -1);
+});
 
 const volumeSlider = document.getElementById("volumeSlider");
 const volumeValue = document.getElementById("volumeValue");
@@ -172,7 +321,5 @@ window.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && game.state === "running") {
-    game.pause();
-  }
+  if (document.hidden && ["running", "circuit"].includes(game.state)) game.pause();
 });

@@ -26,12 +26,16 @@
 
         <aside class="hud" aria-live="polite">
           <div class="hud-row hud-level">
-            <span class="hud-label">LEVEL</span>
-            <strong id="levelValue">1 / 1</strong>
+            <span class="hud-label">LEVEL <strong id="levelValue">1 / 5</strong></span>
+            <span class="hud-label">STAGE <strong id="stageValue">1 / 1</strong></span>
           </div>
           <div class="hud-row hud-dawn">
             <span class="hud-label">DAWN</span>
-            <strong id="dawnValue">--:--</strong>
+            <strong id="dawnValue">03:30</strong>
+          </div>
+          <div id="finalRingBlock" class="hud-row hud-final-ring hidden">
+            <span class="hud-label">FINAL RING</span>
+            <strong id="finalRingValue">--</strong>
           </div>
           <div class="hud-block hud-objective">
             <span class="hud-label">OBJECTIVE</span>
@@ -54,6 +58,10 @@
           <div class="hud-row hud-status">
             <span class="hud-label">SELECTED</span>
             <strong id="statusValue">OUTER RING</strong>
+          </div>
+          <div class="hud-block hud-stage-message">
+            <p id="stageMessage">ALIGN THE OUTER RING FIRST</p>
+            <p id="dampenerValue">DAMPENER · CLEAR</p>
           </div>
           <div class="hud-row hud-pitch">
             <span class="hud-label">MALLET PITCH</span>
@@ -103,9 +111,23 @@
           <div class="menu-card compact-card">
             <p class="overlay-kicker">Choose a chamber</p>
             <h2>LEVEL SELECTION</h2>
-            <button id="levelOneButton" class="level-choice primary-button" type="button">I · The Bronze Court <span>PLAY</span></button>
-            <button class="level-choice" type="button" disabled>II · Dampening Gallery <span>LOCKED</span></button>
+            <div id="levelList" class="level-list"></div>
             <button id="levelsCloseButton" class="text-button" type="button">Return to menu</button>
+          </div>
+        </div>
+
+        <div id="circuitOverlay" class="screen-overlay hidden" role="dialog" aria-label="Celestial circuit puzzle">
+          <div class="menu-card circuit-card">
+            <p class="overlay-kicker" id="circuitKicker">INTERLUDE · CELESTIAL CIRCUIT</p>
+            <h2 id="circuitTitle">Reconnect the star path</h2>
+            <p id="circuitInstructions">Rotate the nodes until energy flows from the source to the destination. Arrow keys rotate a focused node; Enter or Space also works.</p>
+            <p id="circuitStatus" class="circuit-status" aria-live="polite">Energy path inactive</p>
+            <div id="circuitBoard" class="circuit-board" role="group" aria-label="Rotatable circuit nodes"></div>
+            <div class="circuit-actions">
+              <button id="circuitResetButton" type="button">Reset circuit</button>
+              <button id="circuitContinueButton" class="primary-button" type="button" disabled>Next astrolabe stage</button>
+            </div>
+            <p class="circuit-help">Click a node to turn it clockwise. Use ← / → while a node is focused to turn either way.</p>
           </div>
         </div>
 
@@ -124,20 +146,31 @@
         <div id="successOverlay" class="screen-overlay hidden" role="dialog" aria-label="Puzzle solved">
           <div class="menu-card compact-card success-card">
             <p class="overlay-kicker">The heavens answer</p>
-            <h2>BEARINGS ALIGNED</h2>
-            <p>Both altitude rings and the star path are in harmony.</p>
+            <h2 id="successTitle">LEVEL COMPLETE</h2>
+            <p id="successCopy">Both altitude rings and the star path are in harmony.</p>
+            <button id="successContinueButton" class="primary-button" type="button">Continue campaign</button>
             <button id="successHomeButton" class="primary-button" type="button">Return to menu</button>
-            <button id="successRetryButton" type="button">Try again</button>
+            <button id="successRetryButton" type="button">Replay this level</button>
           </div>
         </div>
 
         <div id="failureOverlay" class="screen-overlay hidden" role="dialog" aria-label="Dawn has arrived">
           <div class="menu-card compact-card">
-            <p class="overlay-kicker">The horizon brightens</p>
+            <p class="overlay-kicker" id="failureKicker">The horizon brightens</p>
             <h2>DAWN HAS COME</h2>
-            <p>The star bearings were not aligned in time.</p>
+            <p id="failureCopy">The star bearings were not aligned in time.</p>
             <button id="failureRetryButton" class="primary-button" type="button">Retry puzzle</button>
             <button id="failureHomeButton" type="button">Main Menu</button>
+          </div>
+        </div>
+
+        <div id="campaignVictoryOverlay" class="screen-overlay hidden" role="dialog" aria-label="Campaign complete">
+          <div class="menu-card compact-card success-card">
+            <p class="overlay-kicker">The final dawn is held at bay</p>
+            <h2>CAMPAIGN COMPLETE</h2>
+            <p>You restored all five celestial chambers and brought the astrolabe into harmony.</p>
+            <button id="campaignReplayButton" class="primary-button" type="button">Replay final level</button>
+            <button id="campaignHomeButton" type="button">Return to main menu</button>
           </div>
         </div>
       </section>
