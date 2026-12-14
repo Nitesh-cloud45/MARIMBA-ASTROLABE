@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@500;600&display=swap');
-
 :root {
   color-scheme: dark;
   --night: #06101f;
@@ -222,6 +220,220 @@ canvas {
   letter-spacing: 0.04em;
 }
 
+.game-frame {
+  min-height: 360px;
+}
+
+.hud {
+  width: 224px;
+  z-index: 2;
+  border-color: rgba(224, 185, 113, 0.5);
+}
+
+.hud-row,
+.hud-block {
+  min-height: unset;
+  padding: 9px 12px;
+}
+
+.hud-block p {
+  font-size: 11px;
+}
+
+.hud-target p {
+  color: #a9e3dc;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.hud-status {
+  border-bottom: 0;
+  background: rgba(114, 214, 208, 0.07);
+}
+
+.hud-status strong {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.progress-track {
+  height: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+  background: rgba(221, 204, 158, 0.18);
+}
+
+.progress-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #72d6d0, #f2d58a);
+  transition: width 180ms ease;
+}
+
+.screen-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  padding: 18px;
+  background: rgba(3, 10, 22, 0.75);
+  backdrop-filter: blur(7px);
+}
+
+.screen-overlay.hidden {
+  display: none;
+}
+
+.menu-card {
+  width: min(460px, 94%);
+  padding: clamp(20px, 4vw, 42px);
+  border: 1px solid rgba(220, 180, 103, 0.72);
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(91, 147, 151, 0.18), transparent 70%),
+    linear-gradient(145deg, rgba(14, 33, 54, 0.98), rgba(4, 14, 29, 0.98));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.48), inset 0 0 0 5px rgba(211, 170, 95, 0.05);
+  text-align: center;
+}
+
+.menu-card h2 {
+  margin: 10px 0;
+  color: var(--bright-gold);
+  font-family: Cinzel, Georgia, serif;
+  font-size: clamp(24px, 4vw, 36px);
+  letter-spacing: 0.08em;
+}
+
+.menu-card h2 span {
+  display: block;
+  color: #f3ead4;
+  font-size: 0.64em;
+  letter-spacing: 0.16em;
+}
+
+.menu-copy,
+.menu-card > p:not(.overlay-kicker) {
+  color: #b7c8c7;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.menu-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 24px;
+}
+
+.menu-card button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid rgba(214, 173, 99, 0.55);
+  background: rgba(17, 41, 62, 0.92);
+  color: #e6e9db;
+  cursor: pointer;
+  font-family: Cinzel, Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.menu-card button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--bright-gold);
+  background: rgba(41, 75, 91, 0.98);
+}
+
+.menu-card button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.menu-card .primary-button {
+  border-color: #e3c179;
+  background: linear-gradient(180deg, #cfaa63, #896633);
+  color: #0a1623;
+  font-weight: 700;
+}
+
+.compact-card {
+  width: min(410px, 94%);
+}
+
+.compact-card > button {
+  width: 100%;
+  margin-top: 9px;
+}
+
+.level-choice {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.level-choice span {
+  font-size: 9px;
+  opacity: 0.75;
+}
+
+.tutorial-card {
+  width: min(550px, 96%);
+  text-align: left;
+}
+
+.tutorial-card h2 {
+  font-size: clamp(23px, 3.2vw, 32px);
+}
+
+.tutorial-card > p:not(.overlay-kicker) {
+  min-height: 80px;
+  font-size: 14px;
+}
+
+.tutorial-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.menu-card .text-button {
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: #96b6b4;
+}
+
+.volume-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin: 22px 0 14px;
+  color: #dce5d8;
+  font-size: 12px;
+  text-align: left;
+}
+
+.volume-control output {
+  color: var(--bright-gold);
+}
+
+.volume-control input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+.success-card {
+  border-color: rgba(114, 214, 208, 0.82);
+  box-shadow: 0 0 42px rgba(114, 214, 208, 0.16), 0 24px 80px rgba(0, 0, 0, 0.48);
+}
+
 kbd {
   display: inline-grid;
   min-width: 26px;
@@ -265,5 +477,29 @@ kbd {
     gap: 10px;
     overflow-x: auto;
     white-space: nowrap;
+  }
+
+  .hud {
+    top: 8px;
+    left: 8px;
+    width: 188px;
+  }
+
+  .hud-row,
+  .hud-block {
+    padding: 6px 8px;
+  }
+
+  .hud-label {
+    font-size: 8px;
+  }
+
+  .hud-target p {
+    font-size: 9px;
+  }
+
+  .menu-card {
+    max-height: 96%;
+    overflow-y: auto;
   }
 }

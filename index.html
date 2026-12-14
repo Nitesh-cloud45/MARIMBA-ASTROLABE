@@ -34,33 +34,107 @@
             <strong id="dawnValue">--:--</strong>
           </div>
           <div class="hud-block">
-            <span class="hud-label">OBJECTIVE</span>
-            <p id="objectiveValue">Explore the observatory</p>
+            <span class="hud-label">ALIGNMENT</span>
+            <p id="alignmentValue">Outer 0% · Inner 0%</p>
+            <div class="progress-track"><span id="alignmentProgress"></span></div>
           </div>
-          <div class="hud-block status-block">
-            <span class="hud-label">PLAYER</span>
-            <p id="statusValue">Ready</p>
+          <div class="hud-block hud-target">
+            <span class="hud-label">TARGET BEARINGS</span>
+            <p id="bearingValue">Sirius → Vega → Deneb</p>
+          </div>
+          <div class="hud-row hud-status">
+            <span class="hud-label">SELECTED</span>
+            <strong id="statusValue">OUTER RING</strong>
           </div>
         </aside>
 
-        <div id="pauseOverlay" class="pause-overlay hidden" role="dialog" aria-label="Game paused">
-          <p class="overlay-kicker">Observatory suspended</p>
-          <h2>PAUSED</h2>
-          <button id="resumeButton" type="button">Resume</button>
+        <div id="homeOverlay" class="screen-overlay" role="dialog" aria-label="Main menu">
+          <div class="menu-card">
+            <p class="overlay-kicker">Perseids Observatory · Level I</p>
+            <h2>MARIMBA <span>ASTROLABE</span></h2>
+            <p class="menu-copy">Turn the altitude rings. Follow the stars. Meet the dawn.</p>
+            <div class="menu-actions">
+              <button id="playButton" class="primary-button" type="button">Play</button>
+              <button id="tutorialButton" type="button">Tutorial</button>
+              <button id="levelsButton" type="button">Level Selection</button>
+              <button id="settingsButton" type="button">Settings</button>
+            </div>
+          </div>
         </div>
 
-        <div id="startOverlay" class="pause-overlay" role="dialog" aria-label="Start game">
-          <p class="overlay-kicker">Level I · The Bronze Court</p>
-          <h2>ALIGN THE DAWN</h2>
-          <button id="startButton" type="button">Enter Observatory</button>
+        <div id="pauseOverlay" class="screen-overlay hidden" role="dialog" aria-label="Game paused">
+          <div class="menu-card compact-card">
+            <p class="overlay-kicker">Observatory suspended</p>
+            <h2>PAUSED</h2>
+            <button id="resumeButton" class="primary-button" type="button">Resume</button>
+            <button id="pauseHomeButton" type="button">Main Menu</button>
+          </div>
+        </div>
+
+        <div id="tutorialOverlay" class="screen-overlay hidden" role="dialog" aria-label="Astrolabe tutorial">
+          <div class="menu-card tutorial-card">
+            <p class="overlay-kicker" id="tutorialStepLabel">FIELD GUIDE · 1 / 7</p>
+            <h2 id="tutorialTitle">The astrolabe</h2>
+            <p id="tutorialText"></p>
+            <div class="tutorial-actions">
+              <button id="tutorialBackButton" type="button">Back</button>
+              <button id="tutorialRetryButton" type="button">Retry</button>
+              <button id="tutorialNextButton" class="primary-button" type="button">Next</button>
+            </div>
+            <button id="tutorialDemoButton" class="tutorial-demo hidden" type="button">Show alignment</button>
+            <button id="tutorialCloseButton" class="text-button" type="button">Return to menu</button>
+          </div>
+        </div>
+
+        <div id="levelsOverlay" class="screen-overlay hidden" role="dialog" aria-label="Level selection">
+          <div class="menu-card compact-card">
+            <p class="overlay-kicker">Choose a chamber</p>
+            <h2>LEVEL SELECTION</h2>
+            <button id="levelOneButton" class="level-choice primary-button" type="button">I · The Bronze Court <span>PLAY</span></button>
+            <button class="level-choice" type="button" disabled>II · Dampening Gallery <span>LOCKED</span></button>
+            <button id="levelsCloseButton" class="text-button" type="button">Return to menu</button>
+          </div>
+        </div>
+
+        <div id="settingsOverlay" class="screen-overlay hidden" role="dialog" aria-label="Audio settings">
+          <div class="menu-card compact-card">
+            <p class="overlay-kicker">Sound & atmosphere</p>
+            <h2>SETTINGS</h2>
+            <label class="volume-control" for="volumeSlider">Volume <output id="volumeValue">35%</output>
+              <input id="volumeSlider" type="range" min="0" max="100" value="35" />
+            </label>
+            <button id="muteButton" type="button">Mute audio</button>
+            <button id="settingsCloseButton" class="text-button" type="button">Return to menu</button>
+          </div>
+        </div>
+
+        <div id="successOverlay" class="screen-overlay hidden" role="dialog" aria-label="Puzzle solved">
+          <div class="menu-card compact-card success-card">
+            <p class="overlay-kicker">The heavens answer</p>
+            <h2>BEARINGS ALIGNED</h2>
+            <p>Both altitude rings and the star path are in harmony.</p>
+            <button id="successHomeButton" class="primary-button" type="button">Return to menu</button>
+            <button id="successRetryButton" type="button">Try again</button>
+          </div>
+        </div>
+
+        <div id="failureOverlay" class="screen-overlay hidden" role="dialog" aria-label="Dawn has arrived">
+          <div class="menu-card compact-card">
+            <p class="overlay-kicker">The horizon brightens</p>
+            <h2>DAWN HAS COME</h2>
+            <p>The star bearings were not aligned in time.</p>
+            <button id="failureRetryButton" class="primary-button" type="button">Retry puzzle</button>
+            <button id="failureHomeButton" type="button">Main Menu</button>
+          </div>
         </div>
       </section>
 
       <footer class="controls" aria-label="Game controls">
-        <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> Move</span>
-        <span><kbd>MOUSE</kbd> Aim</span>
+        <span><kbd>A</kbd>/<kbd>D</kbd> Rotate</span>
+        <span><kbd>1</kbd>/<kbd>2</kbd> Select ring</span>
+        <span><kbd>DRAG</kbd> Rotate · Click stars in order</span>
         <span><kbd>P</kbd> Pause</span>
-        <span><kbd>R</kbd> Restart</span>
+        <span><kbd>R</kbd> Restart puzzle</span>
       </footer>
     </main>
 

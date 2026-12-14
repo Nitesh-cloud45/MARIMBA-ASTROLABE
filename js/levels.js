@@ -4,8 +4,8 @@ export const LEVELS = Object.freeze([
   Object.freeze({
     id: 1,
     name: "The Bronze Court",
-    objective: "Explore the observatory",
-    spawn: Object.freeze({ x: 640, y: 550 }),
+    objective: CONFIG.OBJECTIVE,
+    spawn: Object.freeze({ x: 640, y: 620 }),
     pillars: Object.freeze([
       Object.freeze({ x: 286, y: 190, width: 70, height: 330 }),
       Object.freeze({ x: 924, y: 190, width: 70, height: 330 }),
