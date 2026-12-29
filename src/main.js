@@ -8,8 +8,8 @@ const ui = new HudController();
 
 const game = new Game(canvas, sound, {
   onHudUpdate: (state) => ui.update(state),
-  onStageClear: (stage) => ui.showStageClear(stage),
-  onVictory: () => ui.showVictory(),
+  onStageClear: (stage, score) => ui.showStageClear(stage, score),
+  onVictory: (score) => ui.showVictory(score),
   onGameOver: (title, reason) => ui.showGameOver(title, reason),
   onPitchPlayed: (label) => ui.pulsePitchKey(label),
 });

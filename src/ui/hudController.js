@@ -77,15 +77,21 @@ export class HudController {
     }
   }
 
-  showStageClear(stage) {
+  showStageClear(stage, score = 0) {
     this.hideAllOverlays();
-    this.clearTitle.textContent = `Stage ${stage.id} Complete`;
-    this.clearDesc.textContent = `${stage.name} is aligned. Ready for the Solstice Rotunda.`;
+    this.clearTitle.textContent = `Level ${stage.id} Complete`;
+    this.clearDesc.textContent = `${stage.name} aligned! Score: ${score} pts.`;
+    const nextBtn = document.getElementById("btn-next-stage");
+    if (nextBtn) nextBtn.textContent = `Enter Level ${stage.id + 1}`;
     this.overlays.stageClear.classList.remove("hidden");
   }
 
-  showVictory() {
+  showVictory(score = 0) {
     this.hideAllOverlays();
+    const p = this.overlays.victory.querySelector(".subtitle");
+    if (p && score) {
+      p.textContent = `All five percussion amphitheaters are aligned! Final Level Score: ${score} pts.`;
+    }
     this.overlays.victory.classList.remove("hidden");
   }
 

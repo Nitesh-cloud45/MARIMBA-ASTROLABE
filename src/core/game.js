@@ -91,8 +91,11 @@ export class Game {
     }
 
     this.player = createPlayer(spawnX, spawnY);
-    this.stabilizerCharges = this.stage.id === 1 ? 2 : 3;
+    this.stabilizerCharges = this.stage.stabilizerCharges || 2;
     this.stabilizerTimer = 0;
+    this.finalRingActive = false;
+    this.finalRingRemaining = this.stage.finalRingSeconds || 30;
+    this.score = 0;
 
     // Build reference stars & astrolabe nodes with accurate astronomical bearing calculations
     this.refStars = (this.stage.referenceStars || [
@@ -255,14 +258,25 @@ export class Game {
       this._spawnParticles(node.x, node.y, "#4ad7c4", 24);
       this.shake = 5;
 
+      // Phase 11: Start final-ring countdown on first aligned ring
+      if (!this.finalRingActive) {
+        this.finalRingActive = true;
+        this.finalRingRemaining = this.stage.finalRingSeconds || 30;
+      }
+
       if (this.nodes.every((n) => n.locked)) {
+        this.score = Math.round(
+          this.dawnRemaining * 10 +
+          this.finalRingRemaining * 15 +
+          this.stabilizerCharges * 100
+        );
         this.sound.playStageClear();
         if (this.stageIndex + 1 < STAGES.length) {
           this.mode = "stage_clear";
-          this.cb.onStageClear(this.stage);
+          this.cb.onStageClear(this.stage, this.score);
         } else {
           this.mode = "victory";
-          this.cb.onVictory();
+          this.cb.onVictory(this.score);
         }
       }
     }
@@ -359,6 +373,17 @@ export class Game {
       this.mode = "gameover";
       this.cb.onGameOver("Dawn Broke", "The horizon brightened before every star bearing could lock.");
       return;
+    }
+
+    // Phase 11: Final ring countdown after first alignment
+    if (this.finalRingActive) {
+      this.finalRingRemaining -= dt;
+      if (this.finalRingRemaining <= 0) {
+        this.finalRingRemaining = 0;
+        this.mode = "gameover";
+        this.cb.onGameOver("Final Ring Expired", "The remaining astrolabe rings lost resonance before locking.");
+        return;
+      }
     }
 
     // Beat / off-beat acoustic dampener timing
