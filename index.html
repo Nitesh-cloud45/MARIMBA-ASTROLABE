@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marimba Astrolabe</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" width="960" height="640"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-group">
+        <div class="hud-label">STAGE</div>
+        <div id="hud-stage" class="hud-value">1 / 2</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-label">STAR BEARINGS</div>
+        <div id="hud-bearings" class="hud-value">0 / 3</div>
+      </div>
+      <div class="hud-group dawn-group">
+        <div class="hud-label">TIME UNTIL DAWN</div>
+        <div class="dawn-bar-wrap">
+          <div id="hud-dawn-bar" class="dawn-bar"></div>
+        </div>
+        <div id="hud-dawn-time" class="hud-sub">60.0s</div>
+      </div>
+      <div class="hud-group beat-group">
+        <div class="hud-label">DAMPENER</div>
+        <div id="hud-dampener-badge" class="beat-badge">SAFE</div>
+      </div>
+    </div>
+
+    <!-- Bottom controls hint -->
+    <div id="controls-bar" class="controls-bar hidden">
+      <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+      <span><kbd>SPACE</kbd> / <kbd>E</kbd> Strike Mallet (Tune Astrolabe)</span>
+      <span><kbd>R</kbd> Restart Stage</span>
+      <span><kbd>M</kbd> Mute</span>
+    </div>
+
+    <!-- Title / Start Overlay -->
+    <div id="overlay-start" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">PERCUSSION AMPHITHEATER</div>
+        <h1>Marimba Astrolabe</h1>
+        <p class="subtitle">
+          Triangulate the star bearings across two ancient amphitheaters before dawn breaks.
+        </p>
+        <ul class="rules">
+          <li><strong>Step carefully:</strong> unstable terracotta tiles crumble <em>2 seconds</em> after you step on them.</li>
+          <li><strong>Tune nodes:</strong> stand on or beside an astrolabe pedestal and press <kbd>SPACE</kbd> to strike its mallet pitch until it locks onto the star bearing.</li>
+          <li><strong>Avoid off-beat dampeners:</strong> when the crimson dampener ring sweeps across the stage on the off-beat, striking or standing inside its pulse resets your tuning charge and rattles your stance.</li>
+        </ul>
+        <button id="btn-start" class="btn-primary">Begin Stage 1</button>
+      </div>
+    </div>
+
+    <!-- Stage Clear Overlay -->
+    <div id="overlay-stage-clear" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">TRIANGULATION LOCKED</div>
+        <h2 id="clear-title">Stage 1 Complete</h2>
+        <p id="clear-desc" class="subtitle">
+          The star bearing resonated across the courtyard before first light.
+        </p>
+        <button id="btn-next-stage" class="btn-primary">Enter Stage 2</button>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div id="overlay-victory" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">CELESTIAL HARMONY</div>
+        <h2>Dawn Defied</h2>
+        <p class="subtitle">
+          Both percussion amphitheaters are aligned. Every star bearing rings clear across the morning sky.
+        </p>
+        <button id="btn-restart-all" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">SIGNAL LOST</div>
+        <h2 id="gameover-title">Dawn Broke</h2>
+        <p id="gameover-reason" class="subtitle">
+          The horizon brightened before the astrolabes could lock the star bearing.
+        </p>
+        <button id="btn-retry" class="btn-primary">Retry Stage</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
