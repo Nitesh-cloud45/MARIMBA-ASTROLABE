@@ -1,6 +1,11 @@
-import { STAGES } from "./levels.js";
-
-const CRUMBLE_DURATION = 2.0; // seconds after being stepped on
+import { STAGES } from "../levels/stages.js";
+import {
+  CRUMBLE_DURATION,
+  createTile,
+  createPlayer,
+  createAstrolabeNode,
+  createDampener,
+} from "../entities/index.js";
 const PLAYER_SPEED = 235;
 const TILE_SIZE = 68;
 const GRID_OFFSET_X = 98;
@@ -79,40 +84,30 @@ export class Game {
           spawnX = x + TILE_SIZE / 2;
           spawnY = y + TILE_SIZE / 2;
         }
-        rowArr.push({
-          row: r,
-          col: c,
-          x,
-          y,
-          type: ch === "#" ? "void" : ch === "U" ? "unstable" : "solid",
-          stepped: false,
-          crumbleTimer: CRUMBLE_DURATION,
-          collapsed: false,
-        });
+        rowArr.push(createTile(r, c, x, y, ch));
       }
       this.tiles.push(rowArr);
     }
 
-    this.player = { x: spawnX, y: spawnY, radius: 16, hitFlash: 0, malletSwing: 0 };
+    this.player = createPlayer(spawnX, spawnY);
 
     // Build astrolabe nodes
-    this.nodes = this.stage.nodes.map((n) => ({
-      ...n,
-      x: GRID_OFFSET_X + n.col * TILE_SIZE + TILE_SIZE / 2,
-      y: GRID_OFFSET_Y + n.row * TILE_SIZE + TILE_SIZE / 2,
-      hits: 0,
-      locked: false,
-      ringPulse: 0,
-    }));
+    this.nodes = this.stage.nodes.map((n) =>
+      createAstrolabeNode(
+        n,
+        GRID_OFFSET_X + n.col * TILE_SIZE + TILE_SIZE / 2,
+        GRID_OFFSET_Y + n.row * TILE_SIZE + TILE_SIZE / 2
+      )
+    );
 
     // Build dampeners
-    this.dampeners = this.stage.dampeners.map((d) => ({
-      x: GRID_OFFSET_X + d.col * TILE_SIZE + TILE_SIZE / 2,
-      y: GRID_OFFSET_Y + d.row * TILE_SIZE + TILE_SIZE / 2,
-      phaseOffset: d.phaseOffset,
-      active: false,
-      pulse: 0,
-    }));
+    this.dampeners = this.stage.dampeners.map((d) =>
+      createDampener(
+        d,
+        GRID_OFFSET_X + d.col * TILE_SIZE + TILE_SIZE / 2,
+        GRID_OFFSET_Y + d.row * TILE_SIZE + TILE_SIZE / 2
+      )
+    );
 
     this.cb.onHudUpdate(this._hudState());
   }
