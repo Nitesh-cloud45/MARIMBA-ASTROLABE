@@ -91,6 +91,8 @@ export class Game {
     }
 
     this.player = createPlayer(spawnX, spawnY);
+    this.stabilizerCharges = this.stage.id === 1 ? 2 : 3;
+    this.stabilizerTimer = 0;
 
     // Build reference stars & astrolabe nodes with accurate astronomical bearing calculations
     this.refStars = (this.stage.referenceStars || [
@@ -162,6 +164,10 @@ export class Game {
       this.strikeMallet();
       return;
     }
+    if ((code === "ShiftLeft" || code === "ShiftRight") && this.mode === "playing") {
+      this.activateStabilizer();
+      return;
+    }
     const pitchMap = { Digit1: "C4", Digit2: "E4", Digit3: "G4", Digit4: "C5" };
     if (pitchMap[code] && this.mode === "playing") {
       this.triggerPitch(pitchMap[code]);
@@ -200,6 +206,14 @@ export class Game {
     }
   }
 
+  activateStabilizer() {
+    if (this.stabilizerCharges <= 0 || this.stabilizerTimer > 0) return;
+    this.stabilizerCharges -= 1;
+    this.stabilizerTimer = 2.5;
+    this.sound.playMarimba(440, 0.2 * this.sound.masterVolume);
+    this._spawnParticles(this.player.x, this.player.y, "#4ad7c4", 18);
+  }
+
   _bearingErrorDeg(angle, target) {
     let diff = Math.abs((angle - target) * (180 / Math.PI)) % 360;
     if (diff > 180) diff = 360 - diff;
@@ -208,7 +222,7 @@ export class Game {
 
   rotateNode(node) {
     if (!node || node.locked) return;
-    const dampened = this.dampeners.some((d) => {
+    const dampened = this.stabilizerTimer <= 0 && this.dampeners.some((d) => {
       if (!d.active) return false;
       const dist = Math.hypot(this.player.x - d.x, this.player.y - d.y);
       return dist <= this.stage.dampenerRadius + this.player.radius;
@@ -407,8 +421,10 @@ export class Game {
 
     if (this.player.hitFlash > 0) this.player.hitFlash = Math.max(0, this.player.hitFlash - dt);
     if (this.player.malletSwing > 0) this.player.malletSwing = Math.max(0, this.player.malletSwing - dt);
+    if (this.stabilizerTimer > 0) this.stabilizerTimer = Math.max(0, this.stabilizerTimer - dt);
 
-    // Trigger unstable tile crumble timers
+    // Trigger unstable tile crumble timers (slowed 50% while stabilized)
+    const crumbleRate = this.stabilizerTimer > 0 ? 0.5 : 1.0;
     const currentTile = this._tileAt(this.player.x, this.player.y);
     if (currentTile && currentTile.type === "unstable" && !currentTile.collapsed) {
       currentTile.stepped = true;
@@ -417,10 +433,11 @@ export class Game {
     for (const row of this.tiles) {
       for (const tile of row) {
         if (tile.type === "unstable" && tile.stepped && !tile.collapsed) {
-          tile.crumbleTimer -= dt;
+          tile.crumbleTimer -= dt * crumbleRate;
           if (tile.crumbleTimer <= 0) {
             tile.crumbleTimer = 0;
             tile.collapsed = true;
+            tile.collapseAnim = 1.0;
             this.sound.playCrumble();
             this._spawnParticles(
               tile.x + TILE_SIZE / 2,
@@ -429,6 +446,8 @@ export class Game {
               16
             );
           }
+        } else if (tile.collapsed && tile.collapseAnim > 0) {
+          tile.collapseAnim = Math.max(0, tile.collapseAnim - dt * 2.5);
         }
       }
     }
@@ -720,7 +739,22 @@ export class Game {
   }
 
   _drawTile(ctx, tile) {
-    if (tile.type === "void" || tile.collapsed) return;
+    if (tile.type === "void") return;
+    if (tile.collapsed) {
+      if (tile.collapseAnim > 0) {
+        ctx.save();
+        ctx.globalAlpha = tile.collapseAnim * 0.6;
+        const cx = tile.x + TILE_SIZE / 2;
+        const cy = tile.y + TILE_SIZE / 2;
+        const sz = (TILE_SIZE - 8) * tile.collapseAnim;
+        ctx.fillStyle = "#5c261f";
+        ctx.beginPath();
+        ctx.roundRect(cx - sz / 2, cy - sz / 2, sz, sz, 6);
+        ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
 
     const pad = 4;
     const x = tile.x + pad;
@@ -792,12 +826,16 @@ export class Game {
       ctx.lineTo(x + 42, y + 22);
       ctx.stroke();
 
-      // Countdown bar when stepped on
+      // Countdown bar and warning timer when stepped on
       if (tile.stepped) {
-        ctx.fillStyle = "rgba(0,0,0,0.4)";
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
         ctx.fillRect(x + 6, y + s - 10, s - 12, 5);
-        ctx.fillStyle = "#ffd166";
+        ctx.fillStyle = ratio > 0.35 ? "#ffd166" : "#ff5f6d";
         ctx.fillRect(x + 6, y + s - 10, (s - 12) * ratio, 5);
+        ctx.fillStyle = "#fff1b8";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${tile.crumbleTimer.toFixed(1)}s`, x + s / 2, y + 18);
       }
     }
 
@@ -934,6 +972,15 @@ export class Game {
     ctx.beginPath();
     ctx.ellipse(0, 12, 13, 6, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Stabilizer shield aura when active (Phase 6)
+    if (this.stabilizerTimer > 0) {
+      ctx.strokeStyle = "#4ad7c4";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Mallet swing arc
     if (p.malletSwing > 0) {
