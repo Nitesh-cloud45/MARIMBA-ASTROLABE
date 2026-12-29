@@ -4,6 +4,15 @@ export class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.masterVolume = 0.85;
+  }
+
+  setVolume(val) {
+    this.masterVolume = Math.max(0, Math.min(1, Number(val)));
+  }
+
+  setMuted(flag) {
+    this.muted = Boolean(flag);
   }
 
   unlock() {

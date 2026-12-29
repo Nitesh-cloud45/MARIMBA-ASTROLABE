@@ -268,3 +268,161 @@ h2 {
 .hidden {
   display: none !important;
 }
+
+/* Phase 2: Menu, Levels, Settings, HUD Button & Marimba Pitch Bar */
+.hud-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brass);
+  background: rgba(226, 184, 87, 0.14);
+  border: 1px solid rgba(226, 184, 87, 0.4);
+  border-radius: 99px;
+  transition: background 0.15s ease;
+}
+
+.hud-btn:hover {
+  background: rgba(226, 184, 87, 0.28);
+}
+
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.btn-secondary {
+  appearance: none;
+  cursor: pointer;
+  padding: 11px 22px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  background: rgba(74, 215, 196, 0.14);
+  border: 1px solid rgba(74, 215, 196, 0.45);
+  border-radius: 99px;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  background: rgba(74, 215, 196, 0.26);
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 16px 0 22px;
+}
+
+.level-card {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(226, 184, 87, 0.35);
+  border-radius: 12px;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.level-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--teal);
+  background: rgba(74, 215, 196, 0.1);
+}
+
+.level-num {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass);
+  font-weight: 700;
+}
+
+.level-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.level-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 18px 0 24px;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+}
+
+.marimba-bar {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 5;
+}
+
+.pitch-key {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 58px;
+  padding: 7px 10px;
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(140, 69, 50, 0.88), rgba(74, 34, 26, 0.92));
+  border: 1px solid rgba(226, 184, 87, 0.55);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.pitch-key:hover,
+.pitch-key.active {
+  transform: translateY(-3px);
+  border-color: var(--teal);
+  box-shadow: 0 0 16px rgba(74, 215, 196, 0.55);
+}
+
+.pitch-key .note {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8e5a7;
+}
+
+@media (max-width: 640px) {
+  .level-grid {
+    grid-template-columns: 1fr;
+  }
+  .controls-bar {
+    font-size: 10px;
+    gap: 8px;
+  }
+}

@@ -1,9 +1,10 @@
-// UI controller for HUD elements and overlay screens.
+// UI controller for Main Menu, Levels, Tutorial, Settings, HUD, and Marimba Pitch Bar.
 
 export class HudController {
   constructor() {
     this.hud = document.getElementById("hud");
     this.controlsBar = document.getElementById("controls-bar");
+    this.marimbaBar = document.getElementById("marimba-bar");
 
     this.hudStage = document.getElementById("hud-stage");
     this.hudBearings = document.getElementById("hud-bearings");
@@ -11,27 +12,53 @@ export class HudController {
     this.hudDawnTime = document.getElementById("hud-dawn-time");
     this.hudDampenerBadge = document.getElementById("hud-dampener-badge");
 
-    this.overlayStart = document.getElementById("overlay-start");
-    this.overlayStageClear = document.getElementById("overlay-stage-clear");
-    this.overlayVictory = document.getElementById("overlay-victory");
-    this.overlayGameOver = document.getElementById("overlay-gameover");
+    this.overlays = {
+      menu: document.getElementById("overlay-menu"),
+      levels: document.getElementById("overlay-levels"),
+      tutorial: document.getElementById("overlay-tutorial"),
+      settings: document.getElementById("overlay-settings"),
+      stageClear: document.getElementById("overlay-stage-clear"),
+      victory: document.getElementById("overlay-victory"),
+      gameover: document.getElementById("overlay-gameover"),
+    };
 
     this.clearTitle = document.getElementById("clear-title");
     this.clearDesc = document.getElementById("clear-desc");
     this.gameOverTitle = document.getElementById("gameover-title");
     this.gameOverReason = document.getElementById("gameover-reason");
+    this.pitchKeys = Array.from(document.querySelectorAll(".pitch-key"));
   }
 
   hideAllOverlays() {
-    this.overlayStart.classList.add("hidden");
-    this.overlayStageClear.classList.add("hidden");
-    this.overlayVictory.classList.add("hidden");
-    this.overlayGameOver.classList.add("hidden");
+    Object.values(this.overlays).forEach((el) => el && el.classList.add("hidden"));
+  }
+
+  showOverlay(name) {
+    this.hideAllOverlays();
+    if (this.overlays[name]) {
+      this.overlays[name].classList.remove("hidden");
+    }
   }
 
   showHud() {
     this.hud.classList.remove("hidden");
     this.controlsBar.classList.remove("hidden");
+    this.marimbaBar.classList.remove("hidden");
+  }
+
+  hideHud() {
+    this.hud.classList.add("hidden");
+    this.controlsBar.classList.add("hidden");
+    this.marimbaBar.classList.add("hidden");
+  }
+
+  pulsePitchKey(label) {
+    const btn = this.pitchKeys.find((b) => b.dataset.note === label);
+    if (!btn) return;
+    btn.classList.remove("active");
+    void btn.offsetWidth;
+    btn.classList.add("active");
+    setTimeout(() => btn.classList.remove("active"), 180);
   }
 
   update(state) {
@@ -54,18 +81,18 @@ export class HudController {
     this.hideAllOverlays();
     this.clearTitle.textContent = `Stage ${stage.id} Complete`;
     this.clearDesc.textContent = `${stage.name} is aligned. Ready for the Solstice Rotunda.`;
-    this.overlayStageClear.classList.remove("hidden");
+    this.overlays.stageClear.classList.remove("hidden");
   }
 
   showVictory() {
     this.hideAllOverlays();
-    this.overlayVictory.classList.remove("hidden");
+    this.overlays.victory.classList.remove("hidden");
   }
 
   showGameOver(title, reason) {
     this.hideAllOverlays();
     this.gameOverTitle.textContent = title;
     this.gameOverReason.textContent = reason;
-    this.overlayGameOver.classList.remove("hidden");
+    this.overlays.gameover.classList.remove("hidden");
   }
 }

@@ -13,6 +13,7 @@
 
     <!-- Top HUD -->
     <div id="hud" class="hud hidden">
+      <button id="btn-hud-menu" class="hud-btn" title="Main Menu">Menu</button>
       <div class="hud-group">
         <div class="hud-label">STAGE</div>
         <div id="hud-stage" class="hud-value">1 / 2</div>
@@ -34,28 +35,91 @@
       </div>
     </div>
 
-    <!-- Bottom controls hint -->
-    <div id="controls-bar" class="controls-bar hidden">
-      <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
-      <span><kbd>SPACE</kbd> / <kbd>E</kbd> Strike Mallet (Tune Astrolabe)</span>
-      <span><kbd>R</kbd> Restart Stage</span>
-      <span><kbd>M</kbd> Mute</span>
+    <!-- Phase 4: Interactive Marimba Pitch Bar -->
+    <div id="marimba-bar" class="marimba-bar hidden" aria-label="Marimba Pitch Keys">
+      <button class="pitch-key" data-note="C4"><span class="note">C4</span><kbd>1</kbd></button>
+      <button class="pitch-key" data-note="E4"><span class="note">E4</span><kbd>2</kbd></button>
+      <button class="pitch-key" data-note="G4"><span class="note">G4</span><kbd>3</kbd></button>
+      <button class="pitch-key" data-note="C5"><span class="note">C5</span><kbd>4</kbd></button>
     </div>
 
-    <!-- Title / Start Overlay -->
-    <div id="overlay-start" class="overlay">
-      <div class="panel">
-        <div class="eyebrow">PERCUSSION AMPHITHEATER</div>
+    <!-- Bottom controls hint -->
+    <div id="controls-bar" class="controls-bar hidden">
+      <span><kbd>WASD</kbd> Move</span>
+      <span><kbd>SPACE</kbd> / Click Ring: Rotate</span>
+      <span><kbd>1-4</kbd> Marimba Pitch</span>
+      <span><kbd>R</kbd> Restart</span>
+    </div>
+
+    <!-- Phase 2: Main Menu Overlay -->
+    <div id="overlay-menu" class="overlay">
+      <div class="panel menu-panel">
+        <div class="eyebrow">CELESTIAL PERCUSSION AMPHITHEATER</div>
         <h1>Marimba Astrolabe</h1>
         <p class="subtitle">
-          Triangulate the star bearings across two ancient amphitheaters before dawn breaks.
+          Rotate harmonic astrolabe rings and strike marimba pitches to triangulate star bearings before dawn.
         </p>
+        <div class="menu-actions">
+          <button id="btn-play" class="btn-primary">Play</button>
+          <button id="btn-levels" class="btn-secondary">Levels</button>
+          <button id="btn-tutorial" class="btn-secondary">Tutorial</button>
+          <button id="btn-settings" class="btn-secondary">Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Levels Overlay -->
+    <div id="overlay-levels" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">AMPHITHEATER STAGES</div>
+        <h2>Select Level</h2>
+        <div class="level-grid">
+          <button class="level-card" data-stage="0">
+            <span class="level-num">Stage 1</span>
+            <span class="level-name">The Meridian Courtyard</span>
+            <span class="level-meta">3 Astrolabes • 70s Dawn</span>
+          </button>
+          <button class="level-card" data-stage="1">
+            <span class="level-num">Stage 2</span>
+            <span class="level-name">The Solstice Rotunda</span>
+            <span class="level-meta">4 Astrolabes • 80s Dawn</span>
+          </button>
+        </div>
+        <button class="btn-secondary" data-back="menu">Back</button>
+      </div>
+    </div>
+
+    <!-- Tutorial Overlay -->
+    <div id="overlay-tutorial" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">HOW TO PLAY</div>
+        <h2>Amphitheater Guide</h2>
         <ul class="rules">
-          <li><strong>Step carefully:</strong> unstable terracotta tiles crumble <em>2 seconds</em> after you step on them.</li>
-          <li><strong>Tune nodes:</strong> stand on or beside an astrolabe pedestal and press <kbd>SPACE</kbd> to strike its mallet pitch until it locks onto the star bearing.</li>
-          <li><strong>Avoid off-beat dampeners:</strong> when the crimson dampener ring sweeps across the stage on the off-beat, striking or standing inside its pulse resets your tuning charge and rattles your stance.</li>
+          <li><strong>Move &amp; Survive:</strong> use <kbd>WASD</kbd> / <kbd>Arrows</kbd>. Bronze terracotta tiles crumble <em>2 seconds</em> after you step on them.</li>
+          <li><strong>Rotate Astrolabe Rings:</strong> stand near a ring and press <kbd>SPACE</kbd>, or <strong>click any ring</strong> directly, to rotate and snap its gold pointer onto the star bearing.</li>
+          <li><strong>Marimba Pitches:</strong> press <kbd>1</kbd>–<kbd>4</kbd> (or click the bottom pitch bar) to resonate matching astrolabe rings with marimba notes (<code>C4</code>, <code>E4</code>, <code>G4</code>, <code>C5</code>).</li>
+          <li><strong>Off-Beat Dampeners:</strong> avoid striking when the crimson ring flashes <em>OFF-BEAT</em>, or it will knock the ring back out of alignment.</li>
         </ul>
-        <button id="btn-start" class="btn-primary">Begin Stage 1</button>
+        <button class="btn-primary" data-back="menu">Got It</button>
+      </div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div id="overlay-settings" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">AUDIO &amp; CONTROLS</div>
+        <h2>Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Mute Audio</span>
+            <input id="setting-mute" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <input id="setting-volume" type="range" min="0" max="1" step="0.05" value="0.85" />
+          </label>
+        </div>
+        <button class="btn-primary" data-back="menu">Done</button>
       </div>
     </div>
 
@@ -67,7 +131,10 @@
         <p id="clear-desc" class="subtitle">
           The star bearing resonated across the courtyard before first light.
         </p>
-        <button id="btn-next-stage" class="btn-primary">Enter Stage 2</button>
+        <div class="menu-actions">
+          <button id="btn-next-stage" class="btn-primary">Enter Stage 2</button>
+          <button class="btn-secondary" data-back="menu">Main Menu</button>
+        </div>
       </div>
     </div>
 
@@ -79,7 +146,10 @@
         <p class="subtitle">
           Both percussion amphitheaters are aligned. Every star bearing rings clear across the morning sky.
         </p>
-        <button id="btn-restart-all" class="btn-primary">Play Again</button>
+        <div class="menu-actions">
+          <button id="btn-restart-all" class="btn-primary">Play Again</button>
+          <button class="btn-secondary" data-back="menu">Main Menu</button>
+        </div>
       </div>
     </div>
 
@@ -91,7 +161,10 @@
         <p id="gameover-reason" class="subtitle">
           The horizon brightened before the astrolabes could lock the star bearing.
         </p>
-        <button id="btn-retry" class="btn-primary">Retry Stage</button>
+        <div class="menu-actions">
+          <button id="btn-retry" class="btn-primary">Retry Stage</button>
+          <button class="btn-secondary" data-back="menu">Main Menu</button>
+        </div>
       </div>
     </div>
   </div>

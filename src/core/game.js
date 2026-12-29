@@ -31,6 +31,7 @@ export class Game {
     this.dampeners = [];
     this.particles = [];
     this.stars = this._createStars(90);
+    this.hoveredNode = null;
 
     this.player = { x: 0, y: 0, radius: 16, hitFlash: 0, malletSwing: 0 };
     this.dawnRemaining = 60;
@@ -91,14 +92,22 @@ export class Game {
 
     this.player = createPlayer(spawnX, spawnY);
 
-    // Build astrolabe nodes
-    this.nodes = this.stage.nodes.map((n) =>
-      createAstrolabeNode(
-        n,
-        GRID_OFFSET_X + n.col * TILE_SIZE + TILE_SIZE / 2,
-        GRID_OFFSET_Y + n.row * TILE_SIZE + TILE_SIZE / 2
-      )
-    );
+    // Build astrolabe nodes with interactive rotation & target bearing angles
+    const starX = GRID_OFFSET_X + this.stage.starPosition.col * TILE_SIZE;
+    const starY = GRID_OFFSET_Y + this.stage.starPosition.row * TILE_SIZE;
+    this.nodes = this.stage.nodes.map((n) => {
+      const nx = GRID_OFFSET_X + n.col * TILE_SIZE + TILE_SIZE / 2;
+      const ny = GRID_OFFSET_Y + n.row * TILE_SIZE + TILE_SIZE / 2;
+      const targetAngle = Math.atan2(starY - ny, starX - nx);
+      const step = (Math.PI * 2) / (n.requiredHits * 2);
+      return {
+        ...createAstrolabeNode(n, nx, ny),
+        targetAngle,
+        angle: targetAngle + n.requiredHits * step,
+        displayAngle: targetAngle + n.requiredHits * step,
+        stepAngle: step,
+      };
+    });
 
     // Build dampeners
     this.dampeners = this.stage.dampeners.map((d) =>
@@ -141,17 +150,48 @@ export class Game {
     }
     if ((code === "Space" || code === "KeyE") && this.mode === "playing") {
       this.strikeMallet();
+      return;
+    }
+    const pitchMap = { Digit1: "C4", Digit2: "E4", Digit3: "G4", Digit4: "C5" };
+    if (pitchMap[code] && this.mode === "playing") {
+      this.triggerPitch(pitchMap[code]);
     }
   }
 
-  handleKeyUp(code) {
-    this.keys.delete(code);
+  handlePointerMove(canvasX, canvasY) {
+    if (this.mode !== "playing") {
+      this.hoveredNode = null;
+      return;
+    }
+    this.hoveredNode = this.nodes.find(
+      (n) => Math.hypot(canvasX - n.x, canvasY - n.y) <= 34
+    ) || null;
   }
 
-  strikeMallet() {
-    this.player.malletSwing = 0.25;
+  handlePointerClick(canvasX, canvasY) {
+    if (this.mode !== "playing") return;
+    const node = this.nodes.find(
+      (n) => Math.hypot(canvasX - n.x, canvasY - n.y) <= 36
+    );
+    if (node) {
+      this.rotateNode(node);
+    }
+  }
 
-    // Check if struck during an active off-beat dampener pulse while inside its radius
+  triggerPitch(noteLabel) {
+    const freqMap = { C4: 261.63, E4: 329.63, G4: 392.0, C5: 523.25 };
+    const freq = freqMap[noteLabel] || 261.63;
+    if (this.cb.onPitchPlayed) this.cb.onPitchPlayed(noteLabel);
+    const matchingNode = this.nodes.find((n) => n.label === noteLabel && !n.locked);
+    if (matchingNode) {
+      this.rotateNode(matchingNode);
+    } else {
+      this.sound.playMarimba(freq, 0.2 * this.sound.masterVolume);
+    }
+  }
+
+  rotateNode(node) {
+    if (!node || node.locked) return;
     const dampened = this.dampeners.some((d) => {
       if (!d.active) return false;
       const dist = Math.hypot(this.player.x - d.x, this.player.y - d.y);
@@ -162,44 +202,51 @@ export class Game {
       this.sound.playDampenerThud();
       this.player.hitFlash = 0.45;
       this.shake = 10;
-      this._spawnParticles(this.player.x, this.player.y, "#e04f5f", 14);
-      // Reset progress on nearest unlocked node
-      const target = this._nearestNode(110);
-      if (target && !target.locked) {
-        target.hits = Math.max(0, target.hits - 1);
-      }
+      this._spawnParticles(node.x, node.y, "#e04f5f", 14);
+      node.hits = Math.max(0, node.hits - 1);
+      node.angle = node.targetAngle + (node.requiredHits - node.hits) * node.stepAngle;
       return;
     }
 
-    // Otherwise tune the nearest astrolabe node
-    const node = this._nearestNode(95);
-    if (node && !node.locked) {
-      node.hits += 1;
-      node.ringPulse = 1.0;
-      const pitchStep = 1 + (node.hits - 1) * 0.08;
-      this.sound.playMarimba(node.pitchFreq * pitchStep, 0.24);
-      this._spawnParticles(node.x, node.y, "#e2b857", 10);
+    node.hits += 1;
+    node.angle = node.targetAngle + (node.requiredHits - node.hits) * node.stepAngle;
+    node.ringPulse = 1.0;
+    const pitchStep = 1 + (node.hits - 1) * 0.08;
+    this.sound.playMarimba(node.pitchFreq * pitchStep, 0.24 * this.sound.masterVolume);
+    if (this.cb.onPitchPlayed) this.cb.onPitchPlayed(node.label);
+    this._spawnParticles(node.x, node.y, "#e2b857", 10);
 
-      if (node.hits >= node.requiredHits) {
-        node.locked = true;
-        this.sound.playNodeLock();
-        this._spawnParticles(node.x, node.y, "#4ad7c4", 24);
-        this.shake = 5;
+    if (node.hits >= node.requiredHits) {
+      node.angle = node.targetAngle;
+      node.locked = true;
+      this.sound.playNodeLock();
+      this._spawnParticles(node.x, node.y, "#4ad7c4", 24);
+      this.shake = 5;
 
-        if (this.nodes.every((n) => n.locked)) {
-          this.sound.playStageClear();
-          if (this.stageIndex + 1 < STAGES.length) {
-            this.mode = "stage_clear";
-            this.cb.onStageClear(this.stage);
-          } else {
-            this.mode = "victory";
-            this.cb.onVictory();
-          }
+      if (this.nodes.every((n) => n.locked)) {
+        this.sound.playStageClear();
+        if (this.stageIndex + 1 < STAGES.length) {
+          this.mode = "stage_clear";
+          this.cb.onStageClear(this.stage);
+        } else {
+          this.mode = "victory";
+          this.cb.onVictory();
         }
       }
+    }
+  }
+
+  handleKeyUp(code) {
+    this.keys.delete(code);
+  }
+
+  strikeMallet() {
+    this.player.malletSwing = 0.25;
+    const node = this._nearestNode(105);
+    if (node && !node.locked) {
+      this.rotateNode(node);
     } else {
-      // Soft ambient wood tap
-      this.sound.playMarimba(196, 0.08);
+      this.sound.playMarimba(196, 0.08 * this.sound.masterVolume);
     }
   }
 
@@ -310,9 +357,12 @@ export class Game {
       d.pulse = d.active ? 1.0 : Math.max(0, d.pulse - dt * 3.5);
     }
 
-    // Node ring animations
+    // Node ring animations & smooth snapping rotation
     for (const n of this.nodes) {
       if (n.ringPulse > 0) n.ringPulse = Math.max(0, n.ringPulse - dt * 2.5);
+      if (typeof n.displayAngle === "number" && typeof n.angle === "number") {
+        n.displayAngle += (n.angle - n.displayAngle) * Math.min(1, dt * 10);
+      }
     }
 
     // Player movement
@@ -750,6 +800,29 @@ export class Game {
   _drawNode(ctx, n) {
     ctx.save();
     ctx.translate(n.x, n.y);
+
+    // Hover ring highlight for mouse interactivity
+    if (this.hoveredNode === n && !n.locked) {
+      ctx.beginPath();
+      ctx.arc(0, 0, 35, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 241, 184, 0.7)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Bearing pointer needle showing current alignment vs star target
+    if (typeof n.displayAngle === "number") {
+      ctx.save();
+      ctx.rotate(n.displayAngle);
+      ctx.fillStyle = n.locked ? "#4ad7c4" : "#f8e5a7";
+      ctx.beginPath();
+      ctx.moveTo(36, 0);
+      ctx.lineTo(24, -5);
+      ctx.lineTo(24, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Outer rotating astrolabe armillary ring
     ctx.save();

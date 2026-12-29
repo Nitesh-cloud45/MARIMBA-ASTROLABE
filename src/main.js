@@ -11,15 +11,47 @@ const game = new Game(canvas, sound, {
   onStageClear: (stage) => ui.showStageClear(stage),
   onVictory: () => ui.showVictory(),
   onGameOver: (title, reason) => ui.showGameOver(title, reason),
+  onPitchPlayed: (label) => ui.pulsePitchKey(label),
 });
 
-document.getElementById("btn-start").addEventListener("click", () => {
+function startStage(index) {
   sound.unlock();
   ui.hideAllOverlays();
   ui.showHud();
-  game.startFirstStage();
+  game.loadStage(index);
+}
+
+// Main menu navigation
+document.getElementById("btn-play").addEventListener("click", () => startStage(0));
+document.getElementById("btn-levels").addEventListener("click", () => ui.showOverlay("levels"));
+document.getElementById("btn-tutorial").addEventListener("click", () => ui.showOverlay("tutorial"));
+document.getElementById("btn-settings").addEventListener("click", () => ui.showOverlay("settings"));
+
+document.getElementById("btn-hud-menu").addEventListener("click", () => {
+  game.mode = "title";
+  ui.hideHud();
+  ui.showOverlay("menu");
 });
 
+document.querySelectorAll("[data-back='menu']").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    game.mode = "title";
+    ui.hideHud();
+    ui.showOverlay("menu");
+  });
+});
+
+document.querySelectorAll(".level-card").forEach((card) => {
+  card.addEventListener("click", () => startStage(Number(card.dataset.stage)));
+});
+
+// Settings
+const muteToggle = document.getElementById("setting-mute");
+const volumeSlider = document.getElementById("setting-volume");
+muteToggle.addEventListener("change", () => sound.setMuted(muteToggle.checked));
+volumeSlider.addEventListener("input", () => sound.setVolume(volumeSlider.value));
+
+// Stage flow buttons
 document.getElementById("btn-next-stage").addEventListener("click", () => {
   sound.unlock();
   ui.hideAllOverlays();
@@ -34,13 +66,39 @@ document.getElementById("btn-retry").addEventListener("click", () => {
   game.retryStage();
 });
 
-document.getElementById("btn-restart-all").addEventListener("click", () => {
-  sound.unlock();
-  ui.hideAllOverlays();
-  ui.showHud();
-  game.startFirstStage();
+document.getElementById("btn-restart-all").addEventListener("click", () => startStage(0));
+
+// Phase 4: Marimba Pitch Bar clicks
+document.querySelectorAll(".pitch-key").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    sound.unlock();
+    if (game.mode === "playing") {
+      game.triggerPitch(btn.dataset.note);
+    }
+  });
 });
 
+// Phase 3: Mouse hover & click-to-rotate astrolabe rings
+function canvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+  };
+}
+
+canvas.addEventListener("mousemove", (e) => {
+  const { x, y } = canvasCoords(e);
+  game.handlePointerMove(x, y);
+});
+
+canvas.addEventListener("click", (e) => {
+  sound.unlock();
+  const { x, y } = canvasCoords(e);
+  game.handlePointerClick(x, y);
+});
+
+// Keyboard
 window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
     e.preventDefault();
