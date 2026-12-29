@@ -14,6 +14,7 @@
     <!-- Top HUD -->
     <div id="hud" class="hud hidden">
       <button id="btn-hud-menu" class="hud-btn" title="Main Menu">Menu</button>
+      <button id="btn-hud-pause" class="hud-btn" title="Pause (Esc)">Pause</button>
       <div class="hud-group">
         <div class="hud-label">STAGE</div>
         <div id="hud-stage" class="hud-value">1 / 2</div>
@@ -65,6 +66,7 @@
           <button id="btn-levels" class="btn-secondary">Levels</button>
           <button id="btn-tutorial" class="btn-secondary">Tutorial</button>
           <button id="btn-settings" class="btn-secondary">Settings</button>
+          <button id="btn-credits" class="btn-secondary">Credits</button>
         </div>
       </div>
     </div>
@@ -136,6 +138,32 @@
           </label>
         </div>
         <button class="btn-primary" data-back="menu">Done</button>
+      </div>
+    </div>
+
+    <!-- Phase 16: Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">PAUSED</div>
+        <h2>Amphitheater Resting</h2>
+        <p class="subtitle">Take a breath beneath the stars. Resume whenever you are ready.</p>
+        <div class="menu-actions">
+          <button id="btn-resume" class="btn-primary">Resume</button>
+          <button id="btn-pause-restart" class="btn-secondary">Restart</button>
+          <button class="btn-secondary" data-back="menu">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 16: Credits Overlay -->
+    <div id="overlay-credits" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">CREDITS</div>
+        <h2>Marimba Astrolabe</h2>
+        <p class="subtitle">
+          A celestial percussion puzzle crafted with HTML5 Canvas, ES Modules, and procedural Web Audio marimba synthesis.
+        </p>
+        <button class="btn-primary" data-back="menu">Back to Menu</button>
       </div>
     </div>
 

@@ -16,6 +16,7 @@ const game = new Game(canvas, sound, {
 
 function startStage(index) {
   sound.unlock();
+  sound.startMusic();
   ui.hideAllOverlays();
   ui.showHud();
   game.loadStage(index);
@@ -26,6 +27,26 @@ document.getElementById("btn-play").addEventListener("click", () => startStage(0
 document.getElementById("btn-levels").addEventListener("click", () => ui.showOverlay("levels"));
 document.getElementById("btn-tutorial").addEventListener("click", () => ui.showOverlay("tutorial"));
 document.getElementById("btn-settings").addEventListener("click", () => ui.showOverlay("settings"));
+document.getElementById("btn-credits").addEventListener("click", () => ui.showOverlay("credits"));
+
+function togglePause() {
+  if (game.mode === "playing") {
+    game.mode = "paused";
+    ui.showOverlay("pause");
+  } else if (game.mode === "paused") {
+    game.mode = "playing";
+    ui.hideAllOverlays();
+  }
+}
+
+document.getElementById("btn-hud-pause").addEventListener("click", togglePause);
+document.getElementById("btn-resume").addEventListener("click", togglePause);
+document.getElementById("btn-pause-restart").addEventListener("click", () => {
+  sound.unlock();
+  ui.hideAllOverlays();
+  ui.showHud();
+  game.retryStage();
+});
 
 document.getElementById("btn-hud-menu").addEventListener("click", () => {
   game.mode = "title";
@@ -102,6 +123,12 @@ canvas.addEventListener("click", (e) => {
 window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
     e.preventDefault();
+  }
+  if (e.code === "Escape" || e.code === "KeyP") {
+    if (game.mode === "playing" || game.mode === "paused") {
+      togglePause();
+    }
+    return;
   }
   sound.unlock();
   game.handleKeyDown(e.code);

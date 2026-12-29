@@ -17,6 +17,8 @@ export class HudController {
       levels: document.getElementById("overlay-levels"),
       tutorial: document.getElementById("overlay-tutorial"),
       settings: document.getElementById("overlay-settings"),
+      credits: document.getElementById("overlay-credits"),
+      pause: document.getElementById("overlay-pause"),
       stageClear: document.getElementById("overlay-stage-clear"),
       victory: document.getElementById("overlay-victory"),
       gameover: document.getElementById("overlay-gameover"),

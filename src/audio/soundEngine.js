@@ -160,7 +160,26 @@ export class SoundEngine {
     if (!this._ready()) return;
     const chord = [392.0, 493.88, 587.33, 783.99, 987.77];
     chord.forEach((n, i) => {
-      setTimeout(() => this.playMarimba(n, 0.18), i * 80);
+      setTimeout(() => this.playMarimba(n, 0.18 * this.masterVolume), i * 80);
     });
+  }
+
+  startMusic() {
+    if (this._musicInterval) return;
+    const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+    let step = 0;
+    this._musicInterval = setInterval(() => {
+      if (!this._ready()) return;
+      const freq = scale[(step * 2 + (step % 3)) % scale.length];
+      this.playMarimba(freq, 0.045 * this.masterVolume);
+      step = (step + 1) % 16;
+    }, 680);
+  }
+
+  stopMusic() {
+    if (this._musicInterval) {
+      clearInterval(this._musicInterval);
+      this._musicInterval = null;
+    }
   }
 }
