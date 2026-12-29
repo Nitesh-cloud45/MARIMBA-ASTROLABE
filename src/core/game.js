@@ -92,20 +92,30 @@ export class Game {
 
     this.player = createPlayer(spawnX, spawnY);
 
-    // Build astrolabe nodes with interactive rotation & target bearing angles
-    const starX = GRID_OFFSET_X + this.stage.starPosition.col * TILE_SIZE;
-    const starY = GRID_OFFSET_Y + this.stage.starPosition.row * TILE_SIZE;
-    this.nodes = this.stage.nodes.map((n) => {
+    // Build reference stars & astrolabe nodes with accurate astronomical bearing calculations
+    this.refStars = (this.stage.referenceStars || [
+      { id: "primary", name: "Polaris", col: this.stage.starPosition.col, row: this.stage.starPosition.row, color: "#fff1b8" },
+    ]).map((s) => ({
+      ...s,
+      x: GRID_OFFSET_X + s.col * TILE_SIZE,
+      y: GRID_OFFSET_Y + s.row * TILE_SIZE,
+    }));
+
+    this.nodes = this.stage.nodes.map((n, idx) => {
       const nx = GRID_OFFSET_X + n.col * TILE_SIZE + TILE_SIZE / 2;
       const ny = GRID_OFFSET_Y + n.row * TILE_SIZE + TILE_SIZE / 2;
-      const targetAngle = Math.atan2(starY - ny, starX - nx);
+      const refStar = this.refStars[idx % this.refStars.length];
+      const targetAngle = Math.atan2(refStar.y - ny, refStar.x - nx);
       const step = (Math.PI * 2) / (n.requiredHits * 2);
+      const initialAngle = targetAngle + n.requiredHits * step;
       return {
         ...createAstrolabeNode(n, nx, ny),
+        refStar,
         targetAngle,
-        angle: targetAngle + n.requiredHits * step,
-        displayAngle: targetAngle + n.requiredHits * step,
+        angle: initialAngle,
+        displayAngle: initialAngle,
         stepAngle: step,
+        bearingErrorDeg: this._bearingErrorDeg(initialAngle, targetAngle),
       };
     });
 
@@ -190,6 +200,12 @@ export class Game {
     }
   }
 
+  _bearingErrorDeg(angle, target) {
+    let diff = Math.abs((angle - target) * (180 / Math.PI)) % 360;
+    if (diff > 180) diff = 360 - diff;
+    return Math.round(diff);
+  }
+
   rotateNode(node) {
     if (!node || node.locked) return;
     const dampened = this.dampeners.some((d) => {
@@ -210,6 +226,7 @@ export class Game {
 
     node.hits += 1;
     node.angle = node.targetAngle + (node.requiredHits - node.hits) * node.stepAngle;
+    node.bearingErrorDeg = this._bearingErrorDeg(node.angle, node.targetAngle);
     node.ringPulse = 1.0;
     const pitchStep = 1 + (node.hits - 1) * 0.08;
     this.sound.playMarimba(node.pitchFreq * pitchStep, 0.24 * this.sound.masterVolume);
@@ -218,6 +235,7 @@ export class Game {
 
     if (node.hits >= node.requiredHits) {
       node.angle = node.targetAngle;
+      node.bearingErrorDeg = 0;
       node.locked = true;
       this.sound.playNodeLock();
       this._spawnParticles(node.x, node.y, "#4ad7c4", 24);
@@ -493,10 +511,12 @@ export class Game {
     this._drawAmphitheaterArchitecture(ctx);
 
     if (this.stage) {
-      // Target star bearing marker
-      const starX = GRID_OFFSET_X + this.stage.starPosition.col * TILE_SIZE;
-      const starY = GRID_OFFSET_Y + this.stage.starPosition.row * TILE_SIZE;
-      this._drawStarTarget(ctx, starX, starY);
+      // Multiple celestial reference stars for triangulation
+      if (this.refStars) {
+        for (const s of this.refStars) {
+          this._drawStarTarget(ctx, s.x, s.y, s.name, s.color);
+        }
+      }
 
       // Tiles (carved stone platforms)
       for (const row of this.tiles) {
@@ -505,8 +525,9 @@ export class Game {
         }
       }
 
-      // Triangulation beams from locked nodes to star
+      // Sightline rays (unlocked) and glowing triangulation beams (locked) to each node's reference star
       for (const n of this.nodes) {
+        const rs = n.refStar || { x: starX, y: starY };
         if (n.locked) {
           ctx.save();
           ctx.strokeStyle = "rgba(74, 215, 196, 0.85)";
@@ -515,15 +536,26 @@ export class Game {
           ctx.shadowBlur = 18;
           ctx.beginPath();
           ctx.moveTo(n.x, n.y);
-          ctx.lineTo(starX, starY);
+          ctx.lineTo(rs.x, rs.y);
           ctx.stroke();
 
           ctx.strokeStyle = "#f9efc7";
           ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(n.x, n.y);
-          ctx.lineTo(starX, starY);
+          ctx.lineTo(rs.x, rs.y);
           ctx.stroke();
+          ctx.restore();
+        } else if (typeof n.displayAngle === "number") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(226, 184, 87, 0.28)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 8]);
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y);
+          ctx.lineTo(n.x + Math.cos(n.displayAngle) * 210, n.y + Math.sin(n.displayAngle) * 210);
+          ctx.stroke();
+          ctx.setLineDash([]);
           ctx.restore();
         }
       }
@@ -653,7 +685,7 @@ export class Game {
     ctx.restore();
   }
 
-  _drawStarTarget(ctx, x, y) {
+  _drawStarTarget(ctx, x, y, name = "", color = "#fff1b8") {
     ctx.save();
     ctx.translate(x, y);
 
@@ -661,21 +693,29 @@ export class Game {
     ctx.strokeStyle = "rgba(226, 184, 87, 0.45)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = "#fff1b8";
-    ctx.shadowColor = "#e2b857";
-    ctx.shadowBlur = 22;
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 20;
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
-      const r = i % 2 === 0 ? 19 : 7;
+      const r = i % 2 === 0 ? 16 : 6;
       const a = (i * Math.PI) / 4 + this.elapsed * 0.45;
       if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
       else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
     }
     ctx.closePath();
     ctx.fill();
+
+    if (name) {
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(248, 229, 167, 0.9)";
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(name.toUpperCase(), 0, 32);
+    }
     ctx.restore();
   }
 

@@ -14,6 +14,11 @@ export const STAGES = [
     bpm: 92,
     dampenerRadius: 115,
     starPosition: { col: 5.5, row: -0.6 },
+    referenceStars: [
+      { id: "polaris", name: "Polaris", col: 5.5, row: -0.6, color: "#fff1b8" },
+      { id: "vega", name: "Vega", col: 1.5, row: -0.7, color: "#a8f0ff" },
+      { id: "altair", name: "Altair", col: 9.5, row: -0.7, color: "#ffd89b" },
+    ],
     grid: [
       "##.UU.UU.##",
       "#..A...A..#",
@@ -38,6 +43,11 @@ export const STAGES = [
     bpm: 108,
     dampenerRadius: 120,
     starPosition: { col: 5.5, row: -0.6 },
+    referenceStars: [
+      { id: "polaris", name: "Polaris", col: 5.5, row: -0.6, color: "#fff1b8" },
+      { id: "vega", name: "Vega", col: 1.5, row: -0.7, color: "#a8f0ff" },
+      { id: "altair", name: "Altair", col: 9.5, row: -0.7, color: "#ffd89b" },
+    ],
     grid: [
       "#A.UU.UU.A#",
       ".U..U.U..U.",
