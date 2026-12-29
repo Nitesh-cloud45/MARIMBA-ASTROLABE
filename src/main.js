@@ -50,6 +50,7 @@ document.getElementById("btn-pause-restart").addEventListener("click", () => {
 
 document.getElementById("btn-hud-menu").addEventListener("click", () => {
   game.mode = "title";
+  sound.stopMusic();
   ui.hideHud();
   ui.showOverlay("menu");
 });
@@ -57,6 +58,7 @@ document.getElementById("btn-hud-menu").addEventListener("click", () => {
 document.querySelectorAll("[data-back='menu']").forEach((btn) => {
   btn.addEventListener("click", () => {
     game.mode = "title";
+    sound.stopMusic();
     ui.hideHud();
     ui.showOverlay("menu");
   });
